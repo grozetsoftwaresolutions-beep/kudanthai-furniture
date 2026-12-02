@@ -1,0 +1,61 @@
+{
+  "name": "kudanthai-showroom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "payload migrate",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "admin:setup": "tsx --env-file-if-exists=.env.local scripts/owner.ts",
+    "generate:imports": "payload generate:importmap"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@fontsource/cormorant-garamond": "^5.2.0",
+    "@fontsource/dm-sans": "^5.2.0",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/db-sqlite": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/storage-s3": "3.94.2",
+    "@payloadcms/storage-vercel-blob": "^3.94.2",
+    "@tailwindcss/postcss": "^4.1.0",
+    "graphql": "^16.11.0",
+    "lucide-react": "^0.468.0",
+    "motion": "^12.0.0",
+    "next": "^16.4.5",
+    "payload": "3.94.2",
+    "react": "^19.2",
+    "react-dom": "^19.2",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.1.0",
+    "zod": "^4.0.0"
+  },
+  "overrides": {
+    "@lexical/headless": {
+      "happy-dom": "^21.0.4"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "^16.4.5",
+    "node": "^24.22.3",
+    "prettier": "^3.10.1",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  }
+}

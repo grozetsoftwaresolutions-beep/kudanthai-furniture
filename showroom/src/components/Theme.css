@@ -1,0 +1,82 @@
+.illustration-tag {
+  border-left: 1px solid #ffffff63;
+  padding-left: 8px;
+  font-size: 10px;
+  color: #eee3d3;
+}
+html[data-bg='white'] {
+  --paper: #fffdf9;
+}
+html[data-bg='cream'] {
+  --paper: #f4eddc;
+}
+html[data-secondary='linen'] {
+  --cream: #f1efea;
+}
+html[data-secondary='clay'] {
+  --cream: #eddfd2;
+}
+html[data-highlight='champagne'] {
+  --gold: #e5cda0;
+}
+html[data-highlight='copper'] {
+  --gold: #d99c71;
+}
+.gold {
+  background: var(--gold);
+}
+.hero h1 em {
+  color: var(--gold);
+}
+html[data-font='editorial'] {
+  --display: Georgia, serif;
+}
+html[data-font='modern'] {
+  --display: 'DM Sans', Arial, sans-serif;
+}
+html[data-header='compact'] .main-nav {
+  min-height: 62px;
+}
+html[data-header='compact'] .desktop-nav {
+  height: 62px;
+}
+html[data-footer='compact'] footer {
+  padding-top: 20px;
+}
+html[data-card='bordered'] .piece {
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+html[data-button='rounded'] .btn {
+  border-radius: 30px;
+}
+html[data-radius='square'] .room,
+html[data-radius='square'] .card-photo {
+  border-radius: 0;
+}
+html[data-radius='rounded'] .room,
+html[data-radius='rounded'] .card-photo {
+  border-radius: 14px;
+}
+.contact-detail iframe {
+  width: 100%;
+  height: 240px;
+  border: 0;
+}
+.contact-detail > img {
+  margin-block: 12px;
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .device-desktop {
+    display: none;
+  }
+  .illustration-tag {
+    font-size: 9px;
+  }
+}
+@media (min-width: 701px) {
+  .device-mobile {
+    display: none;
+  }
+}

@@ -1,0 +1,21 @@
+import * as migration_20261130_190656_showroom from './20261130_190656_showroom';
+import * as migration_20261130_191522_presentation from './20261130_191522_presentation';
+import * as migration_20261201_175547_catalogue_seo from './20261201_175547_catalogue_seo';
+
+export const migrations = [
+  {
+    up: migration_20261130_190656_showroom.up,
+    down: migration_20261130_190656_showroom.down,
+    name: '20261130_190656_showroom',
+  },
+  {
+    up: migration_20261130_191522_presentation.up,
+    down: migration_20261130_191522_presentation.down,
+    name: '20261130_191522_presentation',
+  },
+  {
+    up: migration_20261201_175547_catalogue_seo.up,
+    down: migration_20261201_175547_catalogue_seo.down,
+    name: '20261201_175547_catalogue_seo'
+  },
+];
