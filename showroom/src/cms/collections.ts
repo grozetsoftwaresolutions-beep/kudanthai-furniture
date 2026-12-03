@@ -235,6 +235,7 @@ export const Products = content(
       },
       fields: picture(true),
     },
+    tick('featured', 'Featured furniture (show on homepage)'),
     {
       name: 'variants',
       label: 'Product variants (different sizes, colours, etc.)',
@@ -262,7 +263,6 @@ export const Products = content(
         textField('dimensions', 'Dimensions and units'),
         textField('availability'),
         tick('custom', 'Custom sizes available'),
-        tick('featured', 'Feature on homepage'),
         ordered,
         {
           name: 'specs',
