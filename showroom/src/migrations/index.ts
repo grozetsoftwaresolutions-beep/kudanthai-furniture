@@ -2,6 +2,7 @@ import * as migration_20261130_190656_showroom from './20261130_190656_showroom'
 import * as migration_20261130_191522_presentation from './20261130_191522_presentation';
 import * as migration_20261201_175547_catalogue_seo from './20261201_175547_catalogue_seo';
 import * as migration_20261203_082407_vercel_blob_objectkey from './20261203_082407_vercel_blob_objectkey';
+import * as migration_20261203_084313_stage_sample_enum from './20261203_084313_stage_sample_enum';
 
 export const migrations = [
   {
@@ -22,6 +23,11 @@ export const migrations = [
   {
     up: migration_20261203_082407_vercel_blob_objectkey.up,
     down: migration_20261203_082407_vercel_blob_objectkey.down,
-    name: '20261203_082407_vercel_blob_objectkey'
+    name: '20261203_082407_vercel_blob_objectkey',
+  },
+  {
+    up: migration_20261203_084313_stage_sample_enum.up,
+    down: migration_20261203_084313_stage_sample_enum.down,
+    name: '20261203_084313_stage_sample_enum'
   },
 ];
