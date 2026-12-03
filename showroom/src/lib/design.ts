@@ -26,6 +26,13 @@ export const imageFiles = [
   'office',
   'wardrobe',
   'dressing',
+  'stage-1',
+  'stage-2',
+  'stage-3',
+  'stage-4',
+  'stage-5',
+  'workshop-1',
+  'workshop-2',
 ] as const
 export const linkIsSafe = (value: unknown) =>
   !value ||

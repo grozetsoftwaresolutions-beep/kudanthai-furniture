@@ -266,6 +266,27 @@ async function Gallery({ b, s }: Props) {
     </div>
   )
 }
+const manufacturingPlaces = [
+  {
+    name: 'Manufacturing Unit 1 — Woodwork & Framing',
+    image: '/images/workshop-1.webp',
+    alt: 'Kudanthai Furniture woodwork and timber framing workshop unit',
+    address: 'Unit 1, Darasuram Industrial Area, Kumbakonam – 612702 (Placeholder details — update later)',
+    description:
+      'Dedicated to teakwood seasoning, precision timber cutting, and solid wood furniture framing.',
+    mapLink: 'https://maps.app.goo.gl/2KYzgeZi6myuKx589',
+  },
+  {
+    name: 'Manufacturing Unit 2 — Sofa & Upholstery',
+    image: '/images/workshop-2.webp',
+    alt: 'Kudanthai Furniture sofa crafting and upholstery workshop unit',
+    address: 'Unit 2, Patteeswaram Road, Darasuram, Kumbakonam – 612702 (Placeholder details — update later)',
+    description:
+      'Focused on sofa frame assembly, cushioning, fabric upholstery, and final polishing.',
+    mapLink: 'https://maps.app.goo.gl/2KYzgeZi6myuKx589',
+  },
+]
+
 async function Process({ b, s }: Props) {
   const records = await entries('manufacturing')
   return (
@@ -287,6 +308,35 @@ async function Process({ b, s }: Props) {
             </div>
           </article>
         ))}
+      </div>
+      <div className="workshop-places">
+        <div className="kicker">
+          <i />
+          OUR MANUFACTURING PLACES
+        </div>
+        <h2>Two dedicated workshop units</h2>
+        <p>Visit our manufacturing units in and around Darasuram, Kumbakonam.</p>
+        <div className="workshop-places-grid">
+          {manufacturingPlaces.map((place) => (
+            <article className="workshop-place-card" key={place.name}>
+              <img src={place.image} alt={place.alt} loading="lazy" />
+              <div className="workshop-place-body">
+                <h3>{place.name}</h3>
+                <p>{place.description}</p>
+                <p className="workshop-place-address">{place.address}</p>
+                <a
+                  className="btn dark"
+                  href={destination(place.mapLink, s)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MapPin size={16} />
+                  View location
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </div>
   )

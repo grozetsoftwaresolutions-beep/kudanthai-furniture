@@ -1911,3 +1911,56 @@ html[data-motion='off'] * {
 .catalogue > div {
   min-width: 0;
 }
+
+.workshop-places {
+  margin-top: 56px;
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
+}
+.workshop-places h2 {
+  margin-top: 10px;
+}
+.workshop-places > p {
+  margin-top: 10px;
+  max-width: 56ch;
+}
+.workshop-places-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 24px;
+}
+.workshop-place-card {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.workshop-place-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+.workshop-place-body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.workshop-place-address {
+  font-size: 13px;
+  color: var(--muted);
+}
+.workshop-place-body .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+@media (max-width: 760px) {
+  .workshop-places-grid {
+    grid-template-columns: 1fr;
+  }
+}

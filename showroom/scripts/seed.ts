@@ -162,12 +162,18 @@ try {
     'Sofa manufacturing',
     'Assembly & finishing',
     'Completed furniture',
-  ].entries())
-    await one('manufacturing', 'title', title, {
+  ].entries()) {
+    const sample = `stage-${i + 1}`
+    const doc = (await one('manufacturing', 'title', title, {
       order: i + 1,
+      sample,
       description:
         'Workshop photographs and details for this stage will be added after owner confirmation.',
-    })
+    })) as Record<string, unknown> | undefined
+    if (doc && !doc.image && !doc.sample) {
+      await p.update({ collection: 'manufacturing', id: doc.id as string | number, data: { sample } })
+    }
+  }
   const rooms = section('rooms', {
     eyebrow: 'THE ROOM EDIT',
     title: 'Shop by room',
