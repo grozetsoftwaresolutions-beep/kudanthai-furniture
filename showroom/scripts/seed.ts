@@ -63,6 +63,13 @@ async function one(collection: string, key: string, id: string, data: Record<str
   const old = await p.find({ collection, where: { [key]: { equals: id } }, limit: 1, depth: 0 })
   return old.docs[0] || p.create({ collection, data: { ...data, [key]: id, _status: 'published' } })
 }
+async function ensureSample(collection: string, slug: string, sample: string) {
+  const found = await p.find({ collection, where: { slug: { equals: slug } }, limit: 1, depth: 0 })
+  const doc = found.docs[0] as Record<string, unknown> | undefined
+  if (doc && !doc.image && !doc.sample) {
+    await p.update({ collection, id: doc.id as string | number, data: { sample } })
+  }
+}
 const roomData = [
   ['Living Room', 'living-room', 'living'],
   ['Bedroom', 'bedroom', 'bedroom'],
@@ -100,15 +107,17 @@ try {
     })
   }
   const cats: { id: string | number; title: string }[] = []
-  for (const [i, [title, slug, sample]] of roomData.entries())
+  for (const [i, [title, slug, sample]] of roomData.entries()) {
     cats.push(
       (await one('categories', 'slug', slug, {
         title,
-        sample: demo ? sample : undefined,
+        sample,
         order: i + 1,
         featured: true,
       })) as { id: string | number; title: string },
     )
+    await ensureSample('categories', slug, sample)
+  }
   const sofaCategory = cats[4]
   for (const [order, title, slug, sample] of [
     [1, 'Wooden Sofa', 'wooden-sofa', 'hero'],
@@ -118,10 +127,11 @@ try {
       title,
       parent: sofaCategory.id,
       order,
-      sample: demo ? sample : undefined,
+      sample,
     })
+    await ensureSample('categories', slug, sample)
   }
-  if (demo) {
+  if (!(await p.count({ collection: 'products' })).totalDocs) {
     const pieces = [
       ['Wooden Frame Sofa', 'wooden-frame-sofa', 'hero', [0, 4, 6]],
       ['Upholstered Sofa', 'upholstered-sofa', 'living', [0, 4]],
@@ -171,18 +181,16 @@ try {
     title: 'Rooted in craft.',
     accent: 'Made for living.',
     description: 'Thoughtfully crafted furniture and sofas for the spaces you call your own.',
-    sample: demo ? 'hero' : undefined,
+    sample: 'hero',
     caption: 'The living room collection',
     button: 'Explore collections',
     link: '/collections',
     secondaryButton: 'Our manufacturing',
     secondaryLink: '/manufacturing',
-    items: demo
-      ? [
-          { title: 'The bedroom collection', sample: 'bedroom', link: '/collections/bedroom' },
-          { title: 'The dining collection', sample: 'dining', link: '/collections/dining-room' },
-        ]
-      : [],
+    items: [
+      { title: 'The bedroom collection', sample: 'bedroom', link: '/collections/bedroom' },
+      { title: 'The dining collection', sample: 'dining', link: '/collections/dining-room' },
+    ],
   })
   const highlights = section('highlights', {
     items: [
@@ -229,7 +237,7 @@ try {
         'Request custom furniture',
         '/custom-furniture',
       ),
-      sample: demo ? 'office' : undefined,
+      sample: 'office',
       variant: 'reverse',
     }),
     section('features', {
@@ -315,7 +323,7 @@ try {
             'Meet our workshop',
             '/manufacturing',
           ),
-          sample: demo ? 'living' : undefined,
+          sample: 'living',
         }),
         visit,
       ],
@@ -357,6 +365,33 @@ try {
     },
   ]
   for (const page of pages) await one('pages', 'slug', page.slug, page)
+  for (const [slug, defaults] of [
+    ['home', { hero: 'hero', split: 'office' }],
+    ['about', { split: 'living' }],
+  ] as const) {
+    const found = await p.find({ collection: 'pages', where: { slug: { equals: slug } }, limit: 1, depth: 0 })
+    const doc = found.docs[0] as { id: string | number; sections?: Record<string, unknown>[] } | undefined
+    if (doc?.sections?.length) {
+      let changed = false
+      const updated = doc.sections.map((sec) => {
+        const type = sec.type as keyof typeof defaults
+        if (type in defaults && !sec.image && !sec.sample) {
+          changed = true
+          return {
+            ...sec,
+            sample: defaults[type],
+            ...(type === 'hero' && (!Array.isArray(sec.items) || !sec.items.length)
+              ? { items: (hero as Record<string, unknown>).items }
+              : {}),
+          }
+        }
+        return sec
+      })
+      if (changed) {
+        await p.update({ collection: 'pages', id: doc.id, data: { sections: updated } })
+      }
+    }
+  }
   console.log(
     'Showroom seed complete. Existing content was preserved.' +
       (demo ? ' Local owner credentials are in .runtime/owner-access.txt.' : ''),

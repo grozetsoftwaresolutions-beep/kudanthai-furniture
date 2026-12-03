@@ -185,7 +185,7 @@ export default buildConfig({
     ? [
         vercelBlobStorage({
           enabled: true,
-          collections: { media: { prefix: 'media' }, attachments: { prefix: 'private' } },
+          collections: { media: true, attachments: true },
           token: blobToken,
         }),
       ]
