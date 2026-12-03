@@ -64,9 +64,9 @@ export async function Catalogue({ category, q }: { category?: Entry; q: Query })
         </div>
       </label>
       <label>
-        Collection
+        Unit
         <select name="category" defaultValue={selected}>
-          <option value="">All furniture</option>
+          <option value="">All units</option>
           {categories.map((c) => (
             <option key={c.id} value={c.slug}>
               {c.parent ? '— ' : ''}

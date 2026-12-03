@@ -182,7 +182,7 @@ export const Products = content(
     slug,
     {
       name: 'categories',
-      label: 'Product categories',
+      label: 'Units & subcategories',
       type: 'relationship',
       relationTo: 'categories',
       required: true,

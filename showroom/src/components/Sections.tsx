@@ -98,14 +98,7 @@ export function Card({ item }: { item: Entry }) {
 async function Categories({ b, s }: Props) {
   const allFeatured = (await entries('categories')).filter((c) => c.featured)
   const selected = b.selectedCategories?.filter((c) => !!c?.slug) || []
-  const cats = selected.length
-    ? b.type === 'collections'
-      ? [
-          ...selected,
-          ...allFeatured.filter((c) => !c.parent && !selected.some((item) => item.id === c.id)),
-        ]
-      : selected
-    : allFeatured
+  const cats = selected.length ? selected : allFeatured.filter((c) => !c.parent)
   const slides = cats.map((category) => ({
     id: category.id,
     card: <CategoryCard category={category} />,
@@ -115,7 +108,7 @@ async function Categories({ b, s }: Props) {
       <Heading b={b} s={s} />
       {b.type === 'collections' && slides.length > 0 ? (
         <CardCarousel
-          label={b.title || 'Furniture collections'}
+          label={b.title || 'Shop by unit'}
           autoplay={s.animations !== false}
           direction="left"
           desktopGrid="room-grid"
@@ -158,6 +151,7 @@ async function Featured({ b, s }: Props) {
       <CardCarousel
         label={b.title || 'Featured furniture'}
         autoplay={s.animations !== false}
+        variant="marquee"
         slides={products.map((item) => ({ id: item.id, card: <Card item={item} /> }))}
       />
     </div>

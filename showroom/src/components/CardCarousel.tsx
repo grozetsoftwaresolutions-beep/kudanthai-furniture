@@ -19,12 +19,14 @@ export function CardCarousel({
   autoplay,
   direction = 'right',
   desktopGrid = 'piece-grid',
+  variant = 'flip',
 }: {
   slides: { id: string | number; card: ReactNode }[]
   label: string
   autoplay: boolean
   direction?: 'left' | 'right'
   desktopGrid?: 'piece-grid' | 'room-grid'
+  variant?: 'flip' | 'marquee'
 }) {
   const mobile = useSyncExternalStore(subscribeToMobileViewport, isMobileViewport, desktopSnapshot)
   const region = useRef<HTMLDivElement>(null)
@@ -35,11 +37,18 @@ export function CardCarousel({
   const forward = direction === 'right' ? 1 : -1
   const [slide, setSlide] = useState({ index: 0, previous: -1, direction: forward })
   const count = slides.length
+  const isMarquee = mobile && variant === 'marquee' && count > 1 && !reducedMotion
   const rotating =
-    mobile && autoplay && !reducedMotion && count > 1 && !manuallyNavigated && !focused && visible
+    mobile &&
+    variant !== 'marquee' &&
+    autoplay &&
+    !reducedMotion &&
+    count > 1 &&
+    !manuallyNavigated &&
+    !focused &&
+    visible
 
   useEffect(() => {
-    // A browser's back/forward cache can restore the previous React state.
     const resumeOnReturn = (event: PageTransitionEvent) => {
       if (event.persisted) {
         setManuallyNavigated(false)
@@ -66,6 +75,32 @@ export function CardCarousel({
       previous: index,
       direction: step * forward,
     }))
+  }
+
+  if (isMarquee) {
+    return (
+      <div
+        className="continuous-slider"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={label}
+      >
+        <div
+          className="continuous-track"
+          style={{ animationDuration: `${Math.max(14, count * 3.5)}s` }}
+        >
+          {[...slides, ...slides].map(({ id, card }, idx) => (
+            <div
+              key={`${id}-${idx}`}
+              className="continuous-slide"
+              aria-hidden={idx >= count ? true : undefined}
+            >
+              {card}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -118,7 +153,7 @@ export function CardCarousel({
               className="featured-slide"
               data-state={state}
               aria-hidden={mobile ? !active : undefined}
-              inert={mobile && !active}
+              inert={mobile && !active ? true : undefined}
             >
               {card}
             </div>

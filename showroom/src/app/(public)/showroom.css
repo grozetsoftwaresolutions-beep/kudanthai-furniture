@@ -380,12 +380,51 @@ select:focus-visible {
   overflow: hidden;
   background: #785b43;
 }
+.hero-slides {
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  --fold-origin: left center;
+  --fold-angle: -96deg;
+  --enter-origin: right center;
+  --enter-angle: 28deg;
+}
+.hero-slides[data-direction='left'] {
+  --fold-origin: right center;
+  --fold-angle: 96deg;
+  --enter-origin: left center;
+  --enter-angle: -28deg;
+}
 .hero-visual picture,
 .hero-image {
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
+}
+.hero-slide {
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.hero-slide[data-state='hidden'] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.hero-slide[data-state='still'] {
+  z-index: 2;
+}
+.hero-slide[data-state='entering'] {
+  z-index: 1;
+  transform-origin: var(--enter-origin);
+  animation: featured-enter 720ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.hero-slide[data-state='leaving'] {
+  z-index: 3;
+  transform-origin: var(--fold-origin);
+  pointer-events: none;
+  animation: featured-leave 720ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 .hero-image {
   object-fit: cover;
@@ -394,13 +433,14 @@ select:focus-visible {
 .hero-visual:after {
   content: '';
   position: absolute;
+  z-index: 4;
   inset: 65% 0 0;
   background: linear-gradient(transparent, #24170fc9);
   pointer-events: none;
 }
 .photo-controls {
   position: absolute;
-  z-index: 1;
+  z-index: 5;
   bottom: 21px;
   left: 27px;
   right: clamp(18px, 3vw, 48px);
@@ -1850,18 +1890,27 @@ summary {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     overflow: hidden;
-    padding: 4px;
-    --featured-start: -100%;
-    --featured-end: 100%;
+    padding: 6px;
+    perspective: 1400px;
+    transform-style: preserve-3d;
+    --fold-origin: left center;
+    --fold-angle: -96deg;
+    --enter-origin: right center;
+    --enter-angle: 28deg;
   }
   .featured-track[data-direction='left'] {
-    --featured-start: 100%;
-    --featured-end: -100%;
+    --fold-origin: right center;
+    --fold-angle: 96deg;
+    --enter-origin: left center;
+    --enter-angle: -28deg;
   }
   .featured-slide {
     display: block;
     grid-area: 1 / 1;
     min-width: 0;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
   }
   .featured-slide > .room {
     display: block;
@@ -1869,28 +1918,51 @@ summary {
   }
   .featured-slide[data-state='hidden'] {
     visibility: hidden;
+    pointer-events: none;
+  }
+  .featured-slide[data-state='still'] {
+    z-index: 2;
   }
   .featured-slide[data-state='entering'] {
-    animation: featured-enter 650ms cubic-bezier(0.25, 0.7, 0.25, 1) both;
+    z-index: 1;
+    transform-origin: var(--enter-origin);
+    animation: featured-enter 720ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
   .featured-slide[data-state='leaving'] {
-    animation: featured-leave 650ms cubic-bezier(0.25, 0.7, 0.25, 1) both;
+    z-index: 3;
+    transform-origin: var(--fold-origin);
+    pointer-events: none;
+    animation: featured-leave 720ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
 }
 @keyframes featured-enter {
   from {
-    transform: translateX(var(--featured-start));
+    opacity: 0.45;
+    transform: rotateY(var(--enter-angle)) scale(0.96);
+    filter: brightness(0.88);
   }
   to {
-    transform: translateX(0);
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+    filter: brightness(1);
   }
 }
 @keyframes featured-leave {
-  from {
-    transform: translateX(0);
+  0% {
+    opacity: 1;
+    transform: rotateY(0deg);
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgba(36, 26, 19, 0);
   }
-  to {
-    transform: translateX(var(--featured-end));
+  65% {
+    opacity: 0.92;
+    filter: brightness(0.82);
+    box-shadow: 0 18px 36px rgba(36, 26, 19, 0.24);
+  }
+  100% {
+    opacity: 0;
+    transform: rotateY(var(--fold-angle));
+    filter: brightness(0.68);
     visibility: hidden;
   }
 }
@@ -1908,6 +1980,53 @@ html[data-motion='off'] * {
   scroll-behavior: auto !important;
 }
 
+.featured-track.room-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 700px) {
+  .featured-track.room-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .continuous-slider {
+    overflow: hidden;
+    width: 100%;
+    padding-block: 4px;
+  }
+  .continuous-track {
+    display: flex;
+    gap: 14px;
+    width: max-content;
+    animation: continuous-slide 24s linear infinite;
+    will-change: transform;
+  }
+  .continuous-slider:hover .continuous-track,
+  .continuous-slider:active .continuous-track {
+    animation-play-state: paused;
+  }
+  .continuous-slide {
+    flex: 0 0 min(72vw, 280px);
+    min-width: 0;
+  }
+}
+@keyframes continuous-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 7px));
+  }
+}
+.room,
+.piece {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 420ms ease;
+}
+.room:hover,
+.piece:hover {
+  transform: perspective(1100px) rotateY(-6deg) translateY(-2px);
+  box-shadow: 10px 14px 28px rgba(36, 26, 19, 0.16);
+}
 .catalogue > div {
   min-width: 0;
 }

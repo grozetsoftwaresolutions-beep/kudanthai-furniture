@@ -11,7 +11,17 @@ type CategoryDoc = {
   parent?: number | string | { id: number | string; slug?: string; title?: string } | null
 }
 
-const ROOM_SLUGS = new Set(['living-room', 'bedroom', 'dining-room', 'office-seating'])
+const UNIT_SLUGS = [
+  'particle-board-furniture',
+  'solid-wood-furniture',
+  'cushioned-luxury-sofas',
+] as const
+
+const UNIT_FALLBACK_TITLES: Record<string, string> = {
+  'particle-board-furniture': 'Unit 1: Particle Board Furniture',
+  'solid-wood-furniture': 'Unit 2: Solid Wood Furniture',
+  'cushioned-luxury-sofas': 'Unit 3: Cushioned & Luxury Sofas',
+}
 
 function extractIds(value: unknown): Array<number | string> {
   if (!Array.isArray(value)) return []
@@ -27,12 +37,9 @@ function extractIds(value: unknown): Array<number | string> {
   return ids
 }
 
-function isRoomCategory(cat: CategoryDoc): boolean {
-  if (ROOM_SLUGS.has(cat.slug)) return true
-  if (cat.parent && typeof cat.parent === 'object' && cat.parent.slug && ROOM_SLUGS.has(cat.parent.slug)) {
-    return true
-  }
-  return /\b(room|office)\b/i.test(cat.title)
+function parentSlugOf(cat: CategoryDoc): string | undefined {
+  if (cat.parent && typeof cat.parent === 'object') return cat.parent.slug
+  return undefined
 }
 
 export function ProductCategoriesField() {
@@ -62,14 +69,47 @@ export function ProductCategoriesField() {
     }
   }, [])
 
-  const { roomCategories, collectionCategories } = useMemo(() => {
-    const rooms: CategoryDoc[] = []
-    const collections: CategoryDoc[] = []
-    for (const cat of categories) {
-      if (isRoomCategory(cat)) rooms.push(cat)
-      else collections.push(cat)
+  const unitGroups = useMemo(() => {
+    const bySlug = new Map<string, CategoryDoc>()
+    for (const cat of categories) bySlug.set(cat.slug, cat)
+
+    const unitSet = new Set<string>(UNIT_SLUGS)
+    const groups: Array<{
+      slug: string
+      title: string
+      unitDoc: CategoryDoc | undefined
+      items: CategoryDoc[]
+    }> = UNIT_SLUGS.map((unitSlug) => {
+      const unitDoc = bySlug.get(unitSlug)
+      const subs = categories.filter(
+        (cat) =>
+          parentSlugOf(cat) === unitSlug ||
+          (unitDoc && cat.parent === unitDoc.id),
+      )
+      return {
+        slug: unitSlug,
+        title: unitDoc?.title || UNIT_FALLBACK_TITLES[unitSlug],
+        unitDoc,
+        items: unitDoc ? [unitDoc, ...subs] : subs,
+      }
+    })
+
+    const others = categories.filter((cat) => {
+      if (unitSet.has(cat.slug)) return false
+      const pSlug = parentSlugOf(cat)
+      return !pSlug || !unitSet.has(pSlug)
+    })
+
+    if (others.length) {
+      groups.push({
+        slug: 'other',
+        title: 'Other Units',
+        unitDoc: undefined,
+        items: others,
+      })
     }
-    return { roomCategories: rooms, collectionCategories: collections }
+
+    return groups
   }, [categories])
 
   function toggle(id: number | string) {
@@ -81,62 +121,56 @@ export function ProductCategoriesField() {
     }
   }
 
-  function renderGroup(title: string, hint: string, items: CategoryDoc[]) {
-    return (
-      <div className="product-category-section">
-        <div className="product-category-section-head">
-          <strong>{title}</strong>
-          <span>{hint}</span>
-        </div>
-        {loading ? (
-          <p className="product-category-empty">Loading options…</p>
-        ) : items.length ? (
-          <div className="product-category-pills">
-            {items.map((cat) => {
-              const checked = selectedKeySet.has(String(cat.id))
-              const parentTitle =
-                cat.parent && typeof cat.parent === 'object' ? cat.parent.title : undefined
-              return (
-                <button
-                  type="button"
-                  key={cat.id}
-                  className={'product-category-pill' + (checked ? ' is-selected' : '')}
-                  aria-pressed={checked}
-                  onClick={() => toggle(cat.id)}
-                >
-                  <span className="product-category-check" aria-hidden="true">
-                    {checked && <Check size={13} />}
-                  </span>
-                  <span>{parentTitle ? `${parentTitle} — ${cat.title}` : cat.title}</span>
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="product-category-empty">No categories in this section yet.</p>
-        )}
-      </div>
-    )
-  }
-
   return (
     <div className="field-type product-categories-field">
       <div className="product-images-head">
         <label className="field-label">
-          Product categories <span className="required">*</span>
+          Units &amp; subcategories <span className="required">*</span>
         </label>
         <span className="product-images-count">{selectedIds.length} selected</span>
       </div>
       <p className="field-description">
-        Choose from Shop by room and Furniture collections. Selected options appear directly in
-        those matching sections on the website.
+        Select the Unit and subcategory for this product. Selected options appear directly under
+        those Units on the website.
       </p>
       <div className="product-category-sections">
-        {renderGroup('1. Shop by room', 'Living Room, Bedroom, Dining Room, Office…', roomCategories)}
-        {renderGroup(
-          '2. Furniture collections',
-          'Sofas, Wardrobes, Wooden Furniture, Dressing Tables…',
-          collectionCategories,
+        {loading ? (
+          <div className="product-category-section">
+            <p className="product-category-empty">Loading units…</p>
+          </div>
+        ) : (
+          unitGroups.map((group) => (
+            <div className="product-category-section" key={group.slug}>
+              <div className="product-category-section-head">
+                <strong>{group.title}</strong>
+                <span>{group.items.length} options</span>
+              </div>
+              {group.items.length ? (
+                <div className="product-category-pills">
+                  {group.items.map((cat) => {
+                    const checked = selectedKeySet.has(String(cat.id))
+                    const isUnit = group.unitDoc?.id === cat.id
+                    return (
+                      <button
+                        type="button"
+                        key={cat.id}
+                        className={'product-category-pill' + (checked ? ' is-selected' : '')}
+                        aria-pressed={checked}
+                        onClick={() => toggle(cat.id)}
+                      >
+                        <span className="product-category-check" aria-hidden="true">
+                          {checked && <Check size={13} />}
+                        </span>
+                        <span>{isUnit ? `All ${cat.title}` : cat.title}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="product-category-empty">No subcategories in this unit yet.</p>
+              )}
+            </div>
+          ))
         )}
       </div>
       {showError && errorMessage && <p className="product-images-error">{errorMessage}</p>}

@@ -70,16 +70,45 @@ async function ensureSample(collection: string, slug: string, sample: string) {
     await p.update({ collection, id: doc.id as string | number, data: { sample } })
   }
 }
-const roomData = [
-  ['Living Room', 'living-room', 'living'],
-  ['Bedroom', 'bedroom', 'bedroom'],
-  ['Dining Room', 'dining-room', 'dining'],
-  ['Office & Seating', 'office-seating', 'office'],
-  ['Sofas', 'sofas', 'hero'],
-  ['Wardrobes', 'wardrobes', 'wardrobe'],
-  ['Wooden Furniture', 'wooden-furniture', 'dining'],
-  ['Dressing Tables', 'dressing-tables', 'dressing'],
-]
+const unitData = [
+  {
+    title: 'Unit 1: Particle Board Furniture',
+    slug: 'particle-board-furniture',
+    sample: 'wardrobe',
+    subs: [
+      ['2-Door Cupboards', '2-door-cupboards', 'wardrobe'],
+      ['3-Door Cupboards', '3-door-cupboards', 'wardrobe'],
+      ['Dressing Tables', 'dressing-tables', 'dressing'],
+      ['Computer Tables', 'computer-tables', 'office'],
+      ['Office Tables', 'office-tables', 'office'],
+      ['Pooja Units', 'pooja-units', 'wardrobe'],
+      ['Shoe Racks', 'shoe-racks', 'wardrobe'],
+    ],
+  },
+  {
+    title: 'Unit 2: Solid Wood Furniture',
+    slug: 'solid-wood-furniture',
+    sample: 'dining',
+    subs: [
+      ['Wooden Sofas', 'wooden-sofas', 'hero'],
+      ['Cots', 'cots', 'bedroom'],
+      ['Dining Tables', 'dining-tables', 'dining'],
+      ['Teapoys', 'teapoys', 'living'],
+    ],
+  },
+  {
+    title: 'Unit 3: Cushioned & Luxury Sofas',
+    slug: 'cushioned-luxury-sofas',
+    sample: 'living',
+    subs: [
+      ['3-Seater Sofas', '3-seater-sofas', 'living'],
+      ['3+1+1 Sofa Sets', '3-1-1-sofa-sets', 'living'],
+      ['Corner Sofas', 'corner-sofas', 'living'],
+      ['Recliner Sofas', 'recliner-sofas', 'living'],
+      ['Headrest Sofas', 'headrest-sofas', 'living'],
+    ],
+  },
+] as const
 const section = (type: Section['type'], fields: Record<string, unknown> = {}) => ({
   type,
   enabled: true,
@@ -106,52 +135,50 @@ try {
       data: { email: 'owner@showroom.local', password, role: 'owner' },
     })
   }
-  const cats: { id: string | number; title: string }[] = []
-  for (const [i, [title, slug, sample]] of roomData.entries()) {
-    cats.push(
-      (await one('categories', 'slug', slug, {
-        title,
-        sample,
-        order: i + 1,
-        featured: true,
-      })) as { id: string | number; title: string },
-    )
-    await ensureSample('categories', slug, sample)
+  const unitDocs = new Map<string, { id: string | number; title: string }>()
+  for (const [uIdx, unit] of unitData.entries()) {
+    const unitDoc = (await one('categories', 'slug', unit.slug, {
+      title: unit.title,
+      sample: unit.sample,
+      order: uIdx + 1,
+      featured: true,
+    })) as { id: string | number; title: string }
+    await ensureSample('categories', unit.slug, unit.sample)
+    unitDocs.set(unit.slug, unitDoc)
+    for (const [sIdx, [subTitle, subSlug, subSample]] of unit.subs.entries()) {
+      const subDoc = (await one('categories', 'slug', subSlug, {
+        title: subTitle,
+        parent: unitDoc.id,
+        order: (uIdx + 1) * 10 + sIdx + 1,
+        sample: subSample,
+      })) as { id: string | number; title: string }
+      await ensureSample('categories', subSlug, subSample)
+      unitDocs.set(subSlug, subDoc)
+    }
   }
-  const sofaCategory = cats[4]
-  for (const [order, title, slug, sample] of [
-    [1, 'Wooden Sofa', 'wooden-sofa', 'hero'],
-    [2, 'Upholstered Sofa', 'upholstered-sofa', 'living'],
-  ] as const) {
-    await one('categories', 'slug', slug, {
-      title,
-      parent: sofaCategory.id,
-      order,
-      sample,
-    })
-    await ensureSample('categories', slug, sample)
-  }
+  const cats = unitData.map((u) => unitDocs.get(u.slug)!)
   if (!(await p.count({ collection: 'products' })).totalDocs) {
     const pieces = [
-      ['Wooden Frame Sofa', 'wooden-frame-sofa', 'hero', [0, 4, 6]],
-      ['Upholstered Sofa', 'upholstered-sofa', 'living', [0, 4]],
-      ['Wooden Cot', 'wooden-cot', 'bedroom', [1, 6]],
-      ['Dining Table Set', 'dining-table-set', 'dining', [2, 6]],
-      ['Office Desk', 'office-desk', 'office', [3]],
-      ['Wooden Wardrobe', 'wooden-wardrobe', 'wardrobe', [1, 5]],
-      ['Dressing Table', 'dressing-table', 'dressing', [1, 7]],
+      ['Wooden Frame Sofa', 'wooden-frame-sofa', 'hero', ['solid-wood-furniture', 'wooden-sofas']],
+      ['Upholstered Sofa', 'upholstered-sofa', 'living', ['cushioned-luxury-sofas', '3-seater-sofas']],
+      ['Wooden Cot', 'wooden-cot', 'bedroom', ['solid-wood-furniture', 'cots']],
+      ['Dining Table Set', 'dining-table-set', 'dining', ['solid-wood-furniture', 'dining-tables']],
+      ['Office Desk', 'office-desk', 'office', ['particle-board-furniture', 'office-tables']],
+      ['Wooden Wardrobe', 'wooden-wardrobe', 'wardrobe', ['particle-board-furniture', '3-door-cupboards']],
+      ['Dressing Table', 'dressing-table', 'dressing', ['particle-board-furniture', 'dressing-tables']],
     ] as const
-    for (const [i, [title, slug, sample, ids]] of pieces.entries()) {
+    for (const [i, [title, slug, sample, slugs]] of pieces.entries()) {
+      const ids = slugs.map((s) => unitDocs.get(s)!.id)
       await one('products', 'slug', slug, {
         title,
         sample,
         caption: 'Illustrative collection photograph',
-        categories: ids.map((n) => cats[n].id),
+        categories: ids,
         order: i + 1,
         featured: true,
         description:
           'An illustrative design from the ' +
-          cats[ids[0]].title.toLowerCase() +
+          unitDocs.get(slugs[0])!.title.toLowerCase() +
           ' collection. Contact the showroom to discuss available pieces, dimensions and finishes.',
       })
     }
@@ -174,13 +201,13 @@ try {
       await p.update({ collection: 'manufacturing', id: doc.id as string | number, data: { sample } })
     }
   }
-  const rooms = section('rooms', {
-    eyebrow: 'THE ROOM EDIT',
-    title: 'Shop by room',
-    description: 'Find the right pieces for every corner of your home.',
-    button: 'View all collections',
+  const unitsSection = section('collections', {
+    eyebrow: 'OUR FURNITURE UNITS',
+    title: 'Shop by unit',
+    description: 'Explore particle board, solid wood, and cushioned sofa units.',
+    button: 'View all units',
     link: '/collections',
-    selectedCategories: cats.slice(0, 4).map((c) => c.id),
+    selectedCategories: cats.map((c) => c.id),
   })
   const hero = section('hero', {
     eyebrow: 'FURNITURE MAKERS IN KUMBAKONAM',
@@ -188,14 +215,14 @@ try {
     accent: 'Made for living.',
     description: 'Thoughtfully crafted furniture and sofas for the spaces you call your own.',
     sample: 'hero',
-    caption: 'The living room collection',
-    button: 'Explore collections',
+    caption: 'Solid wood & sofa units',
+    button: 'Explore units',
     link: '/collections',
     secondaryButton: 'Our manufacturing',
     secondaryLink: '/manufacturing',
     items: [
-      { title: 'The bedroom collection', sample: 'bedroom', link: '/collections/bedroom' },
-      { title: 'The dining collection', sample: 'dining', link: '/collections/dining-room' },
+      { title: 'Unit 1: Particle Board Furniture', sample: 'wardrobe', link: '/collections/particle-board-furniture' },
+      { title: 'Unit 2: Solid Wood Furniture', sample: 'dining', link: '/collections/solid-wood-furniture' },
     ],
   })
   const highlights = section('highlights', {
@@ -214,7 +241,7 @@ try {
   const home = [
     hero,
     highlights,
-    rooms,
+    unitsSection,
     section('featured', {
       eyebrow: 'FROM THE CATALOGUE',
       title: 'Featured furniture',
@@ -230,11 +257,6 @@ try {
         '/manufacturing',
       ),
       background: 'sand',
-    }),
-    section('collections', {
-      eyebrow: 'EXPLORE THE RANGE',
-      title: 'Furniture collections',
-      selectedCategories: cats.slice(4).map((c) => c.id),
     }),
     section('split', {
       ...direction(
