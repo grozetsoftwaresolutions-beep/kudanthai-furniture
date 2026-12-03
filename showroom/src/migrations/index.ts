@@ -1,6 +1,7 @@
 import * as migration_20261130_190656_showroom from './20261130_190656_showroom';
 import * as migration_20261130_191522_presentation from './20261130_191522_presentation';
 import * as migration_20261201_175547_catalogue_seo from './20261201_175547_catalogue_seo';
+import * as migration_20261203_082407_vercel_blob_objectkey from './20261203_082407_vercel_blob_objectkey';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261201_175547_catalogue_seo.up,
     down: migration_20261201_175547_catalogue_seo.down,
-    name: '20261201_175547_catalogue_seo'
+    name: '20261201_175547_catalogue_seo',
+  },
+  {
+    up: migration_20261203_082407_vercel_blob_objectkey.up,
+    down: migration_20261203_082407_vercel_blob_objectkey.down,
+    name: '20261203_082407_vercel_blob_objectkey'
   },
 ];
