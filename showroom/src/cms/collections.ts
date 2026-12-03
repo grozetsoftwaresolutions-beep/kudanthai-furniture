@@ -187,6 +187,11 @@ export const Products = content(
       relationTo: 'categories',
       required: true,
       hasMany: true,
+      admin: {
+        components: {
+          Field: '/components/ProductCategoriesField#ProductCategoriesField',
+        },
+      },
     },
     {
       name: 'subcategories',

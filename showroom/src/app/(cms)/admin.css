@@ -377,6 +377,79 @@
   font-weight: 500;
 }
 
+.product-categories-field {
+  margin-bottom: 18px;
+}
+.product-category-sections {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.product-category-section {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+}
+.product-category-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.product-category-section-head strong {
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+.product-category-section-head span {
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+}
+.product-category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.product-category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #d5c7b4;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.product-category-pill:hover {
+  background: #ede3d4;
+}
+.product-category-pill.is-selected {
+  border-color: var(--wood);
+  background: var(--wood);
+  color: var(--paper);
+}
+.product-category-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  flex: none;
+}
+.product-category-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--admin-muted);
+}
+
 .delete-trigger,
 .delete-row-btn {
   display: inline-flex;
