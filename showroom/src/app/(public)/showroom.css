@@ -148,6 +148,14 @@ select:focus-visible {
   z-index: 8;
   background: var(--paper);
 }
+@media (max-width: 900px) {
+  .mast {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+  }
+}
 .main-nav {
   min-height: 83px;
   gap: clamp(12px, 2vw, 36px);
@@ -2026,6 +2034,24 @@ html[data-motion='off'] * {
 .piece:hover {
   transform: perspective(1100px) rotateY(-6deg) translateY(-2px);
   box-shadow: 10px 14px 28px rgba(36, 26, 19, 0.16);
+}
+.subchips {
+  margin-top: 8px;
+}
+.catalogue-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.catalogue-search .search-box {
+  flex: 1;
+  min-width: 0;
+}
+.footer-credit {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .catalogue > div {
   min-width: 0;

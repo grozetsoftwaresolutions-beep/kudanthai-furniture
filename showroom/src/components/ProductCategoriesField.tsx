@@ -46,6 +46,7 @@ export function ProductCategoriesField() {
   const { value, setValue, showError, errorMessage } = useField<unknown>({ path: 'categories' })
   const [categories, setCategories] = useState<CategoryDoc[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeUnitSlug, setActiveUnitSlug] = useState<string>('')
 
   const selectedIds = useMemo(() => extractIds(value), [value])
   const selectedKeySet = useMemo(() => new Set(selectedIds.map((id) => String(id))), [selectedIds])
@@ -82,9 +83,7 @@ export function ProductCategoriesField() {
     }> = UNIT_SLUGS.map((unitSlug) => {
       const unitDoc = bySlug.get(unitSlug)
       const subs = categories.filter(
-        (cat) =>
-          parentSlugOf(cat) === unitSlug ||
-          (unitDoc && cat.parent === unitDoc.id),
+        (cat) => parentSlugOf(cat) === unitSlug || (unitDoc && cat.parent === unitDoc.id),
       )
       return {
         slug: unitSlug,
@@ -112,6 +111,15 @@ export function ProductCategoriesField() {
     return groups
   }, [categories])
 
+  const inferredUnitSlug = useMemo(() => {
+    if (!selectedIds.length || !unitGroups.length) return ''
+    const match = unitGroups.find((g) => g.items.some((item) => selectedKeySet.has(String(item.id))))
+    return match?.slug || ''
+  }, [selectedIds.length, selectedKeySet, unitGroups])
+
+  const currentUnitSlug = activeUnitSlug || inferredUnitSlug
+  const activeGroup = unitGroups.find((g) => g.slug === currentUnitSlug)
+
   function toggle(id: number | string) {
     const key = String(id)
     if (selectedKeySet.has(key)) {
@@ -124,32 +132,46 @@ export function ProductCategoriesField() {
   return (
     <div className="field-type product-categories-field">
       <div className="product-images-head">
-        <label className="field-label">
+        <label className="field-label" htmlFor="product-unit-select">
           Units &amp; subcategories <span className="required">*</span>
         </label>
         <span className="product-images-count">{selectedIds.length} selected</span>
       </div>
       <p className="field-description">
-        Select the Unit and subcategory for this product. Selected options appear directly under
-        those Units on the website.
+        Choose a Unit from the dropdown, then select its subcategories below.
       </p>
-      <div className="product-category-sections">
-        {loading ? (
-          <div className="product-category-section">
-            <p className="product-category-empty">Loading units…</p>
-          </div>
-        ) : (
-          unitGroups.map((group) => (
-            <div className="product-category-section" key={group.slug}>
+
+      {loading ? (
+        <div className="product-category-section">
+          <p className="product-category-empty">Loading units…</p>
+        </div>
+      ) : (
+        <div className="product-category-sections">
+          <select
+            id="product-unit-select"
+            className="product-unit-select"
+            value={currentUnitSlug}
+            onChange={(e) => setActiveUnitSlug(e.target.value)}
+          >
+            <option value="">Select a Unit…</option>
+            {unitGroups.map((group) => (
+              <option key={group.slug} value={group.slug}>
+                {group.title}
+              </option>
+            ))}
+          </select>
+
+          {activeGroup && (
+            <div className="product-category-section">
               <div className="product-category-section-head">
-                <strong>{group.title}</strong>
-                <span>{group.items.length} options</span>
+                <strong>{activeGroup.title}</strong>
+                <span>{activeGroup.items.length} options</span>
               </div>
-              {group.items.length ? (
+              {activeGroup.items.length ? (
                 <div className="product-category-pills">
-                  {group.items.map((cat) => {
+                  {activeGroup.items.map((cat) => {
                     const checked = selectedKeySet.has(String(cat.id))
-                    const isUnit = group.unitDoc?.id === cat.id
+                    const isUnit = activeGroup.unitDoc?.id === cat.id
                     return (
                       <button
                         type="button"
@@ -170,9 +192,9 @@ export function ProductCategoriesField() {
                 <p className="product-category-empty">No subcategories in this unit yet.</p>
               )}
             </div>
-          ))
-        )}
-      </div>
+          )}
+        </div>
+      )}
       {showError && errorMessage && <p className="product-images-error">{errorMessage}</p>}
     </div>
   )

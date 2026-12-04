@@ -13,32 +13,48 @@ export async function Catalogue({ category, q }: { category?: Entry; q: Query })
     sort = val(q, 'sort'),
     selected = category?.slug || val(q, 'category'),
     limit = Math.max(48, Math.min(Number(val(q, 'limit')) || 48, 1000))
+  const currentCategory = selected ? categories.find((c) => c.slug === selected) : undefined
+  const activeUnit = currentCategory?.parent
+    ? categories.find((c) => c.id === currentCategory.parent?.id) || currentCategory.parent
+    : currentCategory
+  const subcategories = activeUnit
+    ? categories.filter((c) => c.parent?.id === activeUnit.id)
+    : []
   const materials = [...new Set(products.map((p) => p.material).filter((m): m is string => !!m))]
   const searchTerms = search.toLowerCase().split(/\s+/).filter(Boolean)
-  const list = products
+  const searchableFor = (p: Entry) => {
+    const productCategories = [...(p.categories || []), ...(p.subcategories || [])]
+    return [
+      p.title,
+      p.slug,
+      p.code,
+      p.description,
+      p.material,
+      p.dimensions,
+      p.availability,
+      ...(p.variants || []).flatMap((v) => [v.name, v.description]),
+      ...(p.specs || []).flatMap((s) => [s.label, s.value]),
+      ...productCategories.flatMap((c) => [c.title, c.parent?.title, c.description]),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+  }
+  const matchesBaseFilters = (p: Entry) => {
+    const productCategories = [...(p.categories || []), ...(p.subcategories || [])]
+    return (
+      (!selected ||
+        productCategories.some((c) => c.slug === selected || c.parent?.slug === selected)) &&
+      (!material || p.material === material) &&
+      (!custom || p.custom)
+    )
+  }
+  const exactList = products
     .filter((p) => {
-      const productCategories = [...(p.categories || []), ...(p.subcategories || [])]
-      const searchableText = [
-        p.title,
-        p.slug,
-        p.code,
-        p.description,
-        p.material,
-        p.dimensions,
-        p.availability,
-        ...(p.variants || []).flatMap((v) => [v.name, v.description]),
-        ...(p.specs || []).flatMap((s) => [s.label, s.value]),
-        ...productCategories.flatMap((c) => [c.title, c.parent?.title, c.description]),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
+      const searchableText = searchableFor(p)
       return (
         (!searchTerms.length || searchTerms.every((term) => searchableText.includes(term))) &&
-        (!selected ||
-          productCategories.some((c) => c.slug === selected || c.parent?.slug === selected)) &&
-        (!material || p.material === material) &&
-        (!custom || p.custom)
+        matchesBaseFilters(p)
       )
     })
     .sort((a, b) =>
@@ -50,6 +66,29 @@ export async function Catalogue({ category, q }: { category?: Entry; q: Query })
             ? (a.price ?? Infinity) - (b.price ?? Infinity)
             : (a.order ?? 100) - (b.order ?? 100),
     )
+
+  const showingRelated = searchTerms.length > 0 && exactList.length === 0
+  const list = showingRelated
+    ? (() => {
+        const scored = products
+          .map((p) => {
+            const text = searchableFor(p)
+            let score = 0
+            for (const term of searchTerms) {
+              if (text.includes(term)) score += 4
+              else if (term.length >= 3 && text.includes(term.slice(0, 3))) score += 2
+            }
+            if (matchesBaseFilters(p)) score += 1
+            if (p.featured) score += 0.5
+            return { p, score }
+          })
+          .sort((a, b) => b.score - a.score)
+        const related = scored.filter((item) => item.score >= 2).map((item) => item.p)
+        if (related.length) return related
+        const inCategory = products.filter((p) => matchesBaseFilters(p))
+        return inCategory.length ? inCategory : products
+      })()
+    : exactList
   const action = category ? '/collections/' + category.slug : '/collections'
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(q)) if (typeof v === 'string') params.set(k, v)
@@ -117,6 +156,24 @@ export async function Catalogue({ category, q }: { category?: Entry; q: Query })
         {form}
       </aside>
       <div>
+        <form method="get" action={action} className="catalogue-search" role="search">
+          <div className="search-box">
+            <Search size={17} />
+            <input
+              name="q"
+              type="search"
+              defaultValue={search}
+              placeholder="Search furniture (sofas, cupboards, cots, tables…)"
+              aria-label="Search furniture"
+            />
+          </div>
+          {material && <input type="hidden" name="material" value={material} />}
+          {custom && <input type="hidden" name="custom" value={custom} />}
+          {sort && <input type="hidden" name="sort" value={sort} />}
+          <button className="btn dark" type="submit">
+            Search
+          </button>
+        </form>
         <div className="chips">
           <a className={!selected ? 'selected' : ''} href="/collections">
             All furniture
@@ -126,17 +183,37 @@ export async function Catalogue({ category, q }: { category?: Entry; q: Query })
             .map((c) => (
               <a
                 key={c.id}
-                className={selected === c.slug ? 'selected' : ''}
+                className={activeUnit?.slug === c.slug ? 'selected' : ''}
                 href={'/collections/' + c.slug}
               >
                 {c.title}
               </a>
             ))}
         </div>
+        {activeUnit && subcategories.length > 0 && (
+          <div className="chips subchips" aria-label={activeUnit.title + ' subcategories'}>
+            <a
+              className={selected === activeUnit.slug ? 'selected' : ''}
+              href={'/collections/' + activeUnit.slug}
+            >
+              All {activeUnit.title.replace(/^Unit \d+:\s*/i, '')}
+            </a>
+            {subcategories.map((sub) => (
+              <a
+                key={sub.id}
+                className={selected === sub.slug ? 'selected' : ''}
+                href={'/collections/' + sub.slug}
+              >
+                {sub.title}
+              </a>
+            ))}
+          </div>
+        )}
         <div className="result-bar">
           <span>
-            {list.length} {list.length === 1 ? 'piece' : 'pieces'}
-            {search ? ' matching “' + search + '”' : ''}
+            {showingRelated
+              ? `Related furniture for “${search}” (${list.length})`
+              : `${list.length} ${list.length === 1 ? 'piece' : 'pieces'}${search ? ' matching “' + search + '”' : ''}`}
             {search && (
               <>
                 {' · '}

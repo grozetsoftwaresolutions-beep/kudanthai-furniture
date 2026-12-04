@@ -176,13 +176,6 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
             ))}
           </nav>
           <div className="header-tools">
-            <button
-              className="icon"
-              aria-label="Search furniture"
-              onClick={() => openOverlay('search')}
-            >
-              <Search size={20} />
-            </button>
             <a className="whatsapp" href={destination('@whatsapp', s)}>
               <WhatsIcon />
               {s.whatsLabel}
@@ -332,6 +325,16 @@ export function Footer({ s, cats }: { s: Settings; cats: Entry[] }) {
           © {new Date().getFullYear()} {s.name}
         </span>
         <span>GSTIN {s.gstin}</span>
+      </div>
+      <div className="wrap footer-credit">
+        <a
+          className="underlink"
+          href="https://www.grozetsoftwaresolutions.in"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Designed and developed by grozetsoftwaresolutions
+        </a>
       </div>
       </footer>
       <a

@@ -67,7 +67,7 @@ export function EnquiryForm({
       <div className="form-grid">
         {field('Your name', 'name', 'text', true)}
         {field('Phone number', 'phone', 'tel', true)}
-        {field('Email address', 'email', 'email')}
+        {field('Email address', 'email', 'email', ['Custom size', 'Bulk order'].includes(kind))}
         <label>
           Enquiry type
           <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
@@ -78,11 +78,7 @@ export function EnquiryForm({
         </label>
         <label>
           Furniture category
-          <select
-            name="category"
-            required={['Custom size', 'Bulk order'].includes(kind)}
-            defaultValue=""
-          >
+          <select name="category" defaultValue="">
             <option value="">Select a collection</option>
             {categories.map((c) => (
               <option key={c.id}>{c.title}</option>
@@ -97,21 +93,21 @@ export function EnquiryForm({
         )}
         {kind === 'Bulk order' && (
           <>
-            {field('Organization', 'organization', 'text', true)}
+            {field('Organization', 'organization', 'text')}
             {field('Required date', 'date', 'date')}
           </>
         )}
         {(kind === 'Custom size' || kind === 'Bulk order') && (
           <>
-            {field('Quantity', 'quantity', 'number', true)}
-            {field('Delivery location', 'location', 'text', true)}
+            {field('Quantity', 'quantity', 'number')}
+            {field('Delivery location', 'location', 'text')}
           </>
         )}
         {kind === 'Custom size' && (
           <>
-            {field('Width', 'width', 'number', true)}
-            {field('Height', 'height', 'number', true)}
-            {field('Length or depth', 'depth', 'number', true)}
+            {field('Width', 'width', 'number')}
+            {field('Height', 'height', 'number')}
+            {field('Length or depth', 'depth', 'number')}
             <label>
               Measurement unit
               <select name="unit">
@@ -128,8 +124,14 @@ export function EnquiryForm({
         )}
       </div>
       <label>
-        Tell us about your requirements *
-        <textarea name="message" required minLength={5} maxLength={1000} rows={4} />
+        Tell us about your requirements{['Custom size', 'Bulk order'].includes(kind) ? '' : ' *'}
+        <textarea
+          name="message"
+          required={!['Custom size', 'Bulk order'].includes(kind)}
+          minLength={['Custom size', 'Bulk order'].includes(kind) ? undefined : 5}
+          maxLength={1000}
+          rows={4}
+        />
       </label>
       <label className="check">
         <input type="checkbox" name="consent" required />I agree to be contacted about this enquiry.

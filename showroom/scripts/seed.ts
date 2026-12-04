@@ -234,7 +234,7 @@ try {
   })
   const visit = section('location', {
     eyebrow: 'VISIT US',
-    title: 'Our Darasuram showroom',
+    title: 'Our showroom',
     button: 'Get directions',
     link: '@maps',
   })
@@ -269,7 +269,7 @@ try {
       variant: 'reverse',
     }),
     section('features', {
-      title: 'Why choose Kudanthai?',
+      title: 'Why choose Kudanthai Furnitures?',
       items: [
         {
           title: 'Manufacturing and retail',

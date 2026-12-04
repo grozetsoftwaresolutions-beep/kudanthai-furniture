@@ -15,31 +15,26 @@ test('general enquiries require valid contact and explicit consent', () => {
   for (const v of [{ phone: 'abcd' }, { consent: '' }, { message: '' }, { email: 'invalid email' }])
     assert.equal(enquirySchema.safeParse({ ...example, ...v }).success, false)
 })
-test('custom enquiries require dimensions and quantity', () => {
+test('custom enquiries require name, phone and email while other fields are optional', () => {
   const v = {
     ...example,
     kind: 'Custom size',
-    width: '90',
-    height: '80',
-    depth: '55',
-    quantity: '1',
-    unit: 'cm',
-    category: 'Bedroom',
-    location: 'Darasuram',
+    email: 'customer@example.com',
+    message: '',
   }
   assert.ok(enquirySchema.safeParse(v).success)
+  assert.equal(enquirySchema.safeParse({ ...v, email: '' }).success, false)
   assert.equal(enquirySchema.safeParse({ ...v, width: '-1' }).success, false)
 })
-test('bulk orders require organization, quantity and location', () => {
+test('bulk orders require name, phone and email while other fields are optional', () => {
   const v = {
     ...example,
     kind: 'Bulk order',
-    organization: 'Test studio',
-    category: 'Office',
-    quantity: '10',
-    location: 'Kumbakonam',
+    email: 'customer@example.com',
+    message: '',
   }
   assert.ok(enquirySchema.safeParse(v).success)
+  assert.equal(enquirySchema.safeParse({ ...v, email: '' }).success, false)
   assert.equal(enquirySchema.safeParse({ ...v, quantity: '0.5' }).success, false)
 })
 test('navigation destinations and content slugs are restricted', () => {

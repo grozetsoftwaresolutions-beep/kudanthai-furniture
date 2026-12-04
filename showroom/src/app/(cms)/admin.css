@@ -385,6 +385,17 @@
   gap: 12px;
   margin-top: 8px;
 }
+.product-unit-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.94rem;
+  font-weight: 500;
+}
 .product-category-section {
   padding: 14px;
   border: 1px solid var(--line);

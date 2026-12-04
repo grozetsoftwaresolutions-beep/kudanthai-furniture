@@ -15,7 +15,7 @@ export const enquirySchema = z
     name: z.string().trim().min(2, 'Enter your name.').max(120),
     phone: z.string().trim().refine(phoneIsSafe, 'Enter a valid telephone number.'),
     email: z.union([z.email().max(200), z.literal('')]).optional(),
-    message: z.string().trim().min(5, 'Please describe your requirements.').max(1000),
+    message: z.string().trim().max(1000).optional().default(''),
     category: optional,
     product: optional,
     consent: z.literal('on', { error: 'Contact consent is required.' }),
@@ -35,32 +35,23 @@ export const enquirySchema = z
     date: z.union([z.iso.date(), z.literal('')]).optional(),
   })
   .superRefine((v, ctx) => {
-    const required = (field: keyof typeof v) => {
-      if (!v[field])
-        ctx.addIssue({ code: 'custom', path: [field], message: 'This field is required.' })
-    }
-    if (v.kind === 'Bulk order') {
-      required('organization')
-      required('quantity')
-      required('location')
-      required('category')
-    }
-    if (v.kind === 'Custom size') {
-      for (const key of [
-        'category',
-        'width',
-        'height',
-        'depth',
-        'quantity',
-        'location',
-        'unit',
-      ] as const)
-        required(key)
+    if (v.kind === 'Bulk order' || v.kind === 'Custom size') {
+      if (!v.email) {
+        ctx.addIssue({ code: 'custom', path: ['email'], message: 'Enter your email address.' })
+      }
+    } else if (v.message.length < 5) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['message'],
+        message: 'Please describe your requirements.',
+      })
     }
   })
 
 export function enquiryWhatsAppLink(settings: Settings, enquiry: z.output<typeof enquirySchema>) {
   const { kind, name, phone, email, category, product, quantity, location, message } = enquiry
+  const hasDimensions =
+    enquiry.width != null || enquiry.height != null || enquiry.depth != null
   const fields = [
     ['Enquiry type', kind],
     ['Name', name],
@@ -74,7 +65,8 @@ export function enquiryWhatsAppLink(settings: Settings, enquiry: z.output<typeof
     ['Required date', enquiry.date],
     [
       'Dimensions (W × H × D)',
-      enquiry.unit && `${enquiry.width} × ${enquiry.height} × ${enquiry.depth} ${enquiry.unit}`,
+      hasDimensions &&
+        `${enquiry.width ?? '-'} × ${enquiry.height ?? '-'} × ${enquiry.depth ?? '-'} ${enquiry.unit || 'cm'}`,
     ],
     ['Material', enquiry.material],
     ['Colour', enquiry.colour],
