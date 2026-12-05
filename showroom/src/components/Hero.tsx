@@ -88,28 +88,6 @@ export function Hero({ block: b, s }: { block: Section; s: Settings }) {
               )
             })}
           </div>
-          <div className="photo-controls">
-            <a href={destination(current.link, s)}>
-              {current.title}
-              {!current.image && current.sample && (
-                <small className="illustration-tag">Illustration</small>
-              )}
-              <ArrowUpRight size={15} />
-            </a>
-            {slides.length > 1 && (
-              <div className="slider-buttons">
-                <button aria-label="Previous interior" onClick={() => move(-1)}>
-                  <ChevronLeft size={17} />
-                </button>
-                <span aria-live="polite">
-                  {String(slide.index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                </span>
-                <button aria-label="Next interior" onClick={() => move(1)}>
-                  <ChevronRight size={17} />
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </section>
     </MotionConfig>

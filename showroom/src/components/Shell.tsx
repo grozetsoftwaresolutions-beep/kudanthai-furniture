@@ -127,10 +127,18 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
               if (e.key === 'Escape') setMega(false)
             }}
           >
-            {links.map((l) => (
+            {links.map((l) => {
+              const hasMenu = l.href === '/collections' || !!l.children?.length
+              return (
               <div
                 className={'nav-entry ' + (l.href === '/collections' ? 'has-menu' : '')}
                 key={l.label}
+                onMouseEnter={() => {
+                  if (hasMenu) setMega(true)
+                }}
+                onMouseLeave={() => {
+                  if (hasMenu) setMega(false)
+                }}
               >
                 <a
                   className={
@@ -173,13 +181,10 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
                   </>
                 )}
               </div>
-            ))}
+              )
+            })}
           </nav>
           <div className="header-tools">
-            <a className="whatsapp" href={destination('@whatsapp', s)}>
-              <WhatsIcon />
-              {s.whatsLabel}
-            </a>
             <button
               className="icon mobile-hamburger"
               aria-label="Open menu"

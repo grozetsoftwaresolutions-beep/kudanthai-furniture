@@ -141,9 +141,11 @@ function CategoryCard({ category }: { category: Entry }) {
   )
 }
 async function Featured({ b, s }: Props) {
-  const products = b.selectedProducts?.length
-    ? b.selectedProducts.filter((c) => !!c.slug)
-    : (await entries('products')).filter((c) => c.featured)
+  const products = (
+    b.selectedProducts?.length
+      ? b.selectedProducts.filter((c) => !!c.slug)
+      : (await entries('products')).filter((c) => c.featured)
+  ).slice(0, 8)
   if (!products.length) return null
   return (
     <div className="wrap section">
@@ -212,6 +214,38 @@ function Split({ b, s }: Props) {
         )}
         <h2>{b.title}</h2>
         <p>{b.description}</p>
+        {b.eyebrow === 'OUR MANUFACTURING' && (
+          <ul className="split-desktop-details">
+            <li>
+              <strong>3 Dedicated Manufacturing Units</strong> — Particle board furniture, solid
+              wood pieces, and cushioned luxury sofas built in-house.
+            </li>
+            <li>
+              <strong>Seasoned Timber &amp; Precision Joinery</strong> — Quality hardwood framing,
+              laminate finishes, and custom upholstery tailored to your space.
+            </li>
+            <li>
+              <strong>Custom Dimensions &amp; Bulk Orders</strong> — Direct workshop pricing with
+              made-to-measure sizing for homes, offices, and institutions.
+            </li>
+          </ul>
+        )}
+        {b.link === '/custom-furniture' && (
+          <ul className="split-desktop-details">
+            <li>
+              <strong>Exact Room Measurements</strong> — Tailored width, height, and depth to fit
+              your wall, corner, or floor plan cleanly.
+            </li>
+            <li>
+              <strong>Choice of Wood, Laminates &amp; Fabrics</strong> — Select particle board
+              finishes, solid wood polish, or sofa upholstery to match your interior.
+            </li>
+            <li>
+              <strong>Direct Showroom Consultation</strong> — Share your size requirements for quick
+              feasibility, timeline, and pricing guidance.
+            </li>
+          </ul>
+        )}
         <Actions b={b} s={s} />
       </div>
     </div>
@@ -281,27 +315,62 @@ const manufacturingPlaces = [
   },
 ]
 
+const stageDetails: Record<string, string[]> = {
+  'Material preparation': [
+    'Seasoned teak, country wood & high-density particle board selection',
+    'Moisture & grain inspection before cutting',
+  ],
+  'Cutting & frame construction': [
+    'Precision panel & timber cutting to exact measurements',
+    'Reinforced joinery and sturdy structural framing',
+  ],
+  'Sofa manufacturing': [
+    'Hardwood inner frames paired with high-resilience foam',
+    'Custom fabric, rexine & cushioned upholstery work',
+  ],
+  'Assembly & finishing': [
+    'Fine sanding, edge-banding & protective wood polish coats',
+    'Hardware fitting, hinges & alignment checks',
+  ],
+  'Completed furniture': [
+    'Final strength, finish & stability inspection',
+    'Packed and ready for showroom display or home delivery',
+  ],
+}
+
 async function Process({ b, s }: Props) {
   const records = await entries('manufacturing')
   return (
     <div className="wrap section">
       <Heading b={b} s={s} />
       <div className="timeline">
-        {records.map((r, i) => (
-          <article key={r.id}>
-            <span>{String(i + 1).padStart(2, '0')}</span>
-            <div>
-              <h3>{r.title}</h3>
-              <p>{r.description}</p>
-              {photo(r) && (
-                <figure>
-                  <img src={photo(r, 'hero')} alt={r.image?.alt || r.title} loading="lazy" />
-                  <figcaption>{r.caption}</figcaption>
-                </figure>
-              )}
-            </div>
-          </article>
-        ))}
+        {records.map((r, i) => {
+          const details = stageDetails[r.title] || []
+          return (
+            <article key={r.id}>
+              <span>{String(i + 1).padStart(2, '0')}</span>
+              <div className="timeline-body">
+                <div className="timeline-copy">
+                  <h3>{r.title}</h3>
+                  <p>{r.description}</p>
+                  {details.length > 0 && (
+                    <ul className="timeline-desktop-details">
+                      {details.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {photo(r) && (
+                  <figure>
+                    <img src={photo(r, 'hero')} alt={r.image?.alt || r.title} loading="lazy" />
+                    <figcaption>{r.caption}</figcaption>
+                  </figure>
+                )}
+              </div>
+            </article>
+          )
+        })}
       </div>
       <div className="workshop-places">
         <div className="kicker">

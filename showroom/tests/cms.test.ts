@@ -56,7 +56,10 @@ test('CMS publications, drafts, revisions, ownership and relationships persist a
       },
     })
     const s = (await p.findGlobal({ slug: 'settings', draft: false })) as unknown as Settings
-    assert.equal(destination('@whatsapp', s), 'https://wa.me/919000000001')
+    assert.equal(
+      destination('@whatsapp', s),
+      'https://wa.me/919000000001?text=Hello%20Test%20showroom%2C%20I%20would%20like%20to%20enquire%20about%20your%20furniture.',
+    )
     assert.equal(destination('@maps', s), 'https://maps.app.goo.gl/updated')
     assert.equal(s.address, 'Updated address')
     const gallery = await p.create({

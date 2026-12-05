@@ -196,12 +196,12 @@ export function photo(asset?: Asset, size = 'card') {
 }
 export function destination(link: string | undefined, s: Settings, message?: string) {
   if (link === '@phone') return 'tel:+' + s.phone.replace(/\D/g, '')
-  if (link === '@whatsapp')
-    return (
-      'https://wa.me/' +
-      s.whatsapp.replace(/\D/g, '') +
-      (message ? '?text=' + encodeURIComponent(message) : '')
-    )
+  if (link === '@whatsapp') {
+    const text =
+      message ||
+      `Hello ${s.name || 'Kudanthai Furniture'}, I would like to enquire about your furniture.`
+    return 'https://wa.me/' + s.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(text)
+  }
   if (link === '@maps') return s.maps
   if (link === '@enquiry') return '/enquiry'
   return link && linkIsSafe(link) ? link : '/'

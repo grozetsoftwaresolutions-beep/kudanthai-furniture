@@ -11,7 +11,7 @@ import {
 import { appearanceFields, times } from './presentation'
 import { csvCell } from '../lib/csv'
 import { contentPathIsSafe } from '../lib/design'
-import type { CollectionBeforeValidateHook, CollectionConfig, Field, GlobalConfig } from 'payload'
+import { APIError, type CollectionBeforeValidateHook, type CollectionConfig, type Field, type GlobalConfig } from 'payload'
 import {
   area,
   buttons,
@@ -566,7 +566,27 @@ Categories.hooks = {
   beforeDelete: [keepCategory],
 }
 Products.hooks = {
-  beforeValidate: [autoSlug('products')],
+  beforeValidate: [
+    autoSlug('products'),
+    async ({ data, originalDoc, req }) => {
+      if (!data?.featured) return data
+      const { totalDocs } = await req.payload.count({
+        collection: 'products',
+        where: {
+          featured: { equals: true },
+          ...(originalDoc?.id ? { id: { not_equals: originalDoc.id } } : {}),
+        },
+        req,
+      })
+      if (totalDocs >= 8) {
+        throw new APIError(
+          'Maximum 8 products can be marked as Featured furniture on the homepage. Uncheck another featured product first.',
+          400,
+        )
+      }
+      return data
+    },
+  ],
 }
 Media.hooks = { ...Media.hooks, beforeDelete: [keepMedia] }
 Enquiries.endpoints = [

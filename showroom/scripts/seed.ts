@@ -302,7 +302,7 @@ try {
     {
       slug: 'collections',
       eyebrow: 'OUR COLLECTIONS',
-      title: 'Furniture for every room',
+      title: 'Furniture for every space',
       description: 'Browse the catalogue and enquire directly about the pieces you like.',
     },
     {
@@ -310,7 +310,7 @@ try {
       eyebrow: 'OUR WORKSHOP',
       title: 'The craft behind every creation',
       description:
-        'Explore furniture and sofa manufacturing with Kudanthai Furniture in Darasuram.',
+        'Explore furniture and sofa manufacturing with Kudanthai Furniture.',
       sections: [
         section('process', { title: 'Inside the workshop' }),
         section('cta', {
@@ -340,7 +340,7 @@ try {
     {
       slug: 'about',
       eyebrow: 'KUDANTHAI FURNITURE',
-      title: 'Furniture makers in Darasuram',
+      title: 'Furniture makers in Kumbakonam',
       description:
         'We manufacture furniture and sofas and sell furniture for homes and offices from our Kumbakonam showroom.',
       sections: [
@@ -360,7 +360,7 @@ try {
       slug: 'contact',
       eyebrow: 'GET IN TOUCH',
       title: 'Visit the showroom',
-      description: 'Talk furniture with us in Darasuram, or send a message before your visit.',
+      description: '',
     },
     {
       slug: 'enquiry',
