@@ -236,6 +236,7 @@ export const Products = content(
       fields: picture(true),
     },
     tick('featured', 'Featured furniture (show on homepage)'),
+    tick('heroSlider', 'Show in homepage banner slider (first page)'),
     {
       name: 'variants',
       label: 'Product variants (different sizes, colours, etc.)',

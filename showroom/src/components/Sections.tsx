@@ -443,8 +443,27 @@ function Cta({ b, s }: Props) {
     </div>
   )
 }
+async function HeroSection({ b, s }: Props) {
+  const heroProducts = (await entries('products')).filter((p) => p.heroSlider && photo(p, 'hero'))
+  if (!heroProducts.length) return <Hero block={b} s={s} />
+  const [first, ...rest] = heroProducts
+  const block: Section = {
+    ...b,
+    image: first.image,
+    sample: first.sample,
+    caption: first.title,
+    link: '/products/' + first.slug,
+    items: rest.map((p) => ({
+      image: p.image,
+      sample: p.sample,
+      title: p.title,
+      link: '/products/' + p.slug,
+    })),
+  }
+  return <Hero block={block} s={s} />
+}
 const registry = {
-  hero: ({ b, s }: Props) => <Hero block={b} s={s} />,
+  hero: HeroSection,
   highlights: Highlights,
   collections: Categories,
   rooms: Categories,

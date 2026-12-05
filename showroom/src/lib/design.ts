@@ -76,6 +76,7 @@ export type Entry = {
   price?: number
   custom?: boolean
   featured?: boolean
+  heroSlider?: boolean
   order?: number
   categories?: Entry[]
   subcategories?: Entry[]
