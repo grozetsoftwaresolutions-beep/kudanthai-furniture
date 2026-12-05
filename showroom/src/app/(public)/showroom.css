@@ -96,7 +96,7 @@ select:focus-visible {
   outline-offset: 3px;
 }
 .wrap {
-  width: min(100% - clamp(40px, 8vw, 144px), 1536px);
+  width: min(100% - clamp(24px, 3vw, 56px), 1800px);
   margin-inline: auto;
 }
 .section {
@@ -301,7 +301,7 @@ select:focus-visible {
 .hero-copy {
   width: 100%;
   padding: clamp(36px, 4.4vw, 74px) clamp(26px, 3vw, 64px) clamp(40px, 4.4vw, 74px)
-    max(clamp(20px, 4vw, 72px), calc((100vw - 1536px) / 2));
+    max(clamp(12px, 1.5vw, 28px), calc((100vw - 1800px) / 2));
 }
 .kicker {
   gap: 10px;
