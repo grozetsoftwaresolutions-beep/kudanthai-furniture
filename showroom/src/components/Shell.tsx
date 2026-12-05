@@ -329,7 +329,7 @@ export function Footer({ s, cats }: { s: Settings; cats: Entry[] }) {
       <div className="wrap footer-credit">
         <a
           className="underlink"
-          href="https://www.grozetsoftwaresolutions.in"
+          href="https://www.grozetsoftwaresolutions.com"
           target="_blank"
           rel="noopener noreferrer"
         >
