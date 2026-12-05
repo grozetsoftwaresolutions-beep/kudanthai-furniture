@@ -52,7 +52,7 @@ export function Hero({ block: b, s }: { block: Section; s: Settings }) {
                   {b.button}
                   <ArrowRight size={17} />
                 </a>
-                <a className="hero-secondary" href={destination(b.secondaryLink, s)}>
+                <a className="btn gold" href={destination(b.secondaryLink, s)}>
                   {b.secondaryButton}
                   <ArrowUpRight size={15} />
                 </a>
