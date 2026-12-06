@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useField } from '@payloadcms/ui'
-import { Check } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 
 type CategoryDoc = {
   id: number | string
@@ -79,7 +79,7 @@ export function ProductCategoriesField() {
       slug: string
       title: string
       unitDoc: CategoryDoc | undefined
-      items: CategoryDoc[]
+      subcategories: CategoryDoc[]
     }> = UNIT_SLUGS.map((unitSlug) => {
       const unitDoc = bySlug.get(unitSlug)
       const subs = categories.filter(
@@ -89,7 +89,7 @@ export function ProductCategoriesField() {
         slug: unitSlug,
         title: unitDoc?.title || UNIT_FALLBACK_TITLES[unitSlug],
         unitDoc,
-        items: unitDoc ? [unitDoc, ...subs] : subs,
+        subcategories: subs,
       }
     })
 
@@ -104,7 +104,7 @@ export function ProductCategoriesField() {
         slug: 'other',
         title: 'Other Units',
         unitDoc: undefined,
-        items: others,
+        subcategories: others,
       })
     }
 
@@ -113,20 +113,52 @@ export function ProductCategoriesField() {
 
   const inferredUnitSlug = useMemo(() => {
     if (!selectedIds.length || !unitGroups.length) return ''
-    const match = unitGroups.find((g) => g.items.some((item) => selectedKeySet.has(String(item.id))))
+    const match = unitGroups.find(
+      (g) =>
+        (g.unitDoc && selectedKeySet.has(String(g.unitDoc.id))) ||
+        g.subcategories.some((sub) => selectedKeySet.has(String(sub.id))),
+    )
     return match?.slug || ''
   }, [selectedIds.length, selectedKeySet, unitGroups])
 
   const currentUnitSlug = activeUnitSlug || inferredUnitSlug
   const activeGroup = unitGroups.find((g) => g.slug === currentUnitSlug)
 
-  function toggle(id: number | string) {
-    const key = String(id)
-    if (selectedKeySet.has(key)) {
-      setValue(selectedIds.filter((item) => String(item) !== key))
-    } else {
-      setValue([...selectedIds, id])
+  const selectedSubCount = activeGroup
+    ? activeGroup.subcategories.filter((sub) => selectedKeySet.has(String(sub.id))).length
+    : 0
+
+  function handleUnitChange(nextSlug: string) {
+    setActiveUnitSlug(nextSlug)
+    if (!nextSlug) {
+      setValue([])
+      return
     }
+    const nextGroup = unitGroups.find((g) => g.slug === nextSlug)
+    if (!nextGroup) return
+    const keepIds = selectedIds.filter((id) => {
+      const key = String(id)
+      return nextGroup.subcategories.some((sub) => String(sub.id) === key)
+    })
+    if (nextGroup.unitDoc && !keepIds.some((id) => String(id) === String(nextGroup.unitDoc!.id))) {
+      setValue([nextGroup.unitDoc.id, ...keepIds])
+    } else {
+      setValue(keepIds)
+    }
+  }
+
+  function toggleSubcategory(id: number | string) {
+    const key = String(id)
+    let nextIds: Array<number | string>
+    if (selectedKeySet.has(key)) {
+      nextIds = selectedIds.filter((item) => String(item) !== key)
+    } else {
+      nextIds = [...selectedIds, id]
+    }
+    if (activeGroup?.unitDoc && !nextIds.some((item) => String(item) === String(activeGroup.unitDoc!.id))) {
+      nextIds = [activeGroup.unitDoc.id, ...nextIds]
+    }
+    setValue(nextIds)
   }
 
   return (
@@ -135,10 +167,13 @@ export function ProductCategoriesField() {
         <label className="field-label" htmlFor="product-unit-select">
           Units &amp; subcategories <span className="required">*</span>
         </label>
-        <span className="product-images-count">{selectedIds.length} selected</span>
+        <span className="product-images-count">
+          {selectedSubCount} {selectedSubCount === 1 ? 'subcategory' : 'subcategories'} selected
+        </span>
       </div>
       <p className="field-description">
-        Choose a Unit from the dropdown, then select its subcategories below.
+        Choose a Unit (automatically included for All furniture &amp; Unit pages), then select at
+        least one subcategory below.
       </p>
 
       {loading ? (
@@ -151,7 +186,7 @@ export function ProductCategoriesField() {
             id="product-unit-select"
             className="product-unit-select"
             value={currentUnitSlug}
-            onChange={(e) => setActiveUnitSlug(e.target.value)}
+            onChange={(e) => handleUnitChange(e.target.value)}
           >
             <option value="">Select a Unit…</option>
             {unitGroups.map((group) => (
@@ -165,31 +200,45 @@ export function ProductCategoriesField() {
             <div className="product-category-section">
               <div className="product-category-section-head">
                 <strong>{activeGroup.title}</strong>
-                <span>{activeGroup.items.length} options</span>
+                <span>Required: pick at least 1 subcategory</span>
               </div>
-              {activeGroup.items.length ? (
+              {activeGroup.unitDoc && (
+                <div className="product-category-pills" style={{ marginBottom: '10px' }}>
+                  <span className="product-category-pill is-selected" aria-label="Unit included">
+                    <span className="product-category-check" aria-hidden="true">
+                      <Lock size={11} />
+                    </span>
+                    <span>All {activeGroup.title} (Mandatory)</span>
+                  </span>
+                </div>
+              )}
+              {activeGroup.subcategories.length ? (
                 <div className="product-category-pills">
-                  {activeGroup.items.map((cat) => {
+                  {activeGroup.subcategories.map((cat) => {
                     const checked = selectedKeySet.has(String(cat.id))
-                    const isUnit = activeGroup.unitDoc?.id === cat.id
                     return (
                       <button
                         type="button"
                         key={cat.id}
                         className={'product-category-pill' + (checked ? ' is-selected' : '')}
                         aria-pressed={checked}
-                        onClick={() => toggle(cat.id)}
+                        onClick={() => toggleSubcategory(cat.id)}
                       >
                         <span className="product-category-check" aria-hidden="true">
                           {checked && <Check size={13} />}
                         </span>
-                        <span>{isUnit ? `All ${cat.title}` : cat.title}</span>
+                        <span>{cat.title}</span>
                       </button>
                     )
                   })}
                 </div>
               ) : (
                 <p className="product-category-empty">No subcategories in this unit yet.</p>
+              )}
+              {selectedSubCount === 0 && (
+                <p className="product-images-error">
+                  Please select at least one subcategory for {activeGroup.title}.
+                </p>
               )}
             </div>
           )}

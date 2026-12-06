@@ -27,6 +27,7 @@ import { EditDeleteButton as EditDeleteButton_fc72c4e90bb8d75c9d046163a99bb7aa }
 import { CatalogueAdminList as CatalogueAdminList_9e9d4a5452d506d9afaae57e9470f0f7 } from '../../../components/CatalogueAdminList'
 import { ProductCategoriesField as ProductCategoriesField_0b8cf235d01803eedd545f4866f2da55 } from '../../../components/ProductCategoriesField'
 import { ProductImagesField as ProductImagesField_64381d7bc66459423a6d6a78104cfed3 } from '../../../components/ProductImagesField'
+import { GalleryBulkUpload as GalleryBulkUpload_e740e55f425e786d549ae41f667e95e9 } from '../../../components/GalleryBulkUpload'
 import { AdminMasthead as AdminMasthead_185d6ccbdba3821d35293b1570e8d361 } from '../../../components/AdminBrand'
 import { AdminIcon as AdminIcon_185d6ccbdba3821d35293b1570e8d361 } from '../../../components/AdminBrand'
 import { AdminBrand as AdminBrand_185d6ccbdba3821d35293b1570e8d361 } from '../../../components/AdminBrand'
@@ -65,6 +66,7 @@ export const importMap = {
   "/components/CatalogueAdminList#CatalogueAdminList": CatalogueAdminList_9e9d4a5452d506d9afaae57e9470f0f7,
   "/components/ProductCategoriesField#ProductCategoriesField": ProductCategoriesField_0b8cf235d01803eedd545f4866f2da55,
   "/components/ProductImagesField#ProductImagesField": ProductImagesField_64381d7bc66459423a6d6a78104cfed3,
+  "/components/GalleryBulkUpload#GalleryBulkUpload": GalleryBulkUpload_e740e55f425e786d549ae41f667e95e9,
   "/components/AdminBrand#AdminMasthead": AdminMasthead_185d6ccbdba3821d35293b1570e8d361,
   "/components/AdminBrand#AdminIcon": AdminIcon_185d6ccbdba3821d35293b1570e8d361,
   "/components/AdminBrand#AdminBrand": AdminBrand_185d6ccbdba3821d35293b1570e8d361,

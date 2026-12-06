@@ -90,23 +90,73 @@ function usesMedia(value: unknown, id: string | number): boolean {
     ([key, v]) => (mediaFields.has(key) && String(v) === String(id)) || usesMedia(v, id),
   )
 }
-export const keepMedia: CollectionBeforeDeleteHook = async ({ id, req }) => {
+export function collectMediaIds(value: unknown, out = new Set<string | number>()): Array<string | number> {
+  if (!value || typeof value !== 'object') return Array.from(out)
+  if (Array.isArray(value)) {
+    for (const item of value) collectMediaIds(item, out)
+    return Array.from(out)
+  }
+  const record = value as Record<string, unknown>
+  if (record.relationTo === 'media' && (typeof record.value === 'string' || typeof record.value === 'number')) {
+    out.add(record.value)
+  }
+  for (const [key, v] of Object.entries(record)) {
+    if (mediaFields.has(key)) {
+      if (typeof v === 'string' || typeof v === 'number') {
+        if (v !== '') out.add(v)
+      } else if (typeof v === 'object' && v !== null && 'id' in v) {
+        const id = (v as { id?: unknown }).id
+        if (typeof id === 'string' || typeof id === 'number') out.add(id)
+      }
+    } else if (v && typeof v === 'object') {
+      collectMediaIds(v, out)
+    }
+  }
+  return Array.from(out)
+}
+async function findMediaUsage(
+  id: string | number,
+  req: Parameters<CollectionBeforeDeleteHook>[0]['req'],
+): Promise<string | null> {
   for (const draft of [false, true]) {
     const s = await req.payload.findGlobal({ slug: 'settings', req, draft, depth: 0 })
-    if (usesMedia(s, id))
-      throw new APIError('This image is used in business settings. Replace it first.', 400)
+    if (usesMedia(s, id)) return 'settings'
     for (const collection of ['pages', 'products', 'categories', 'gallery', 'manufacturing']) {
       let page = 1
       for (;;) {
         const batch = await req.payload.find({ collection, draft, req, page, limit: 100, depth: 0 })
-        if (batch.docs.some((doc) => usesMedia(doc, id)))
-          throw new APIError(
-            'This photograph is still used in ' + collection + '. Replace it before deleting.',
-            400,
-          )
+        if (batch.docs.some((doc) => usesMedia(doc, id))) return collection
         if (!batch.hasNextPage) break
         page++
       }
+    }
+  }
+  return null
+}
+export const keepMedia: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const usage = await findMediaUsage(id, req)
+  if (usage === 'settings')
+    throw new APIError('This image is used in business settings. Replace it first.', 400)
+  if (usage)
+    throw new APIError(
+      'This photograph is still used in ' + usage + '. Replace it before deleting.',
+      400,
+    )
+}
+export async function cleanupUnusedMedia(
+  candidateIds: Array<string | number>,
+  req: Parameters<CollectionBeforeDeleteHook>[0]['req'],
+) {
+  const unique = Array.from(new Set(candidateIds.map((id) => String(id)))).filter(Boolean)
+  for (const idStr of unique) {
+    const original = candidateIds.find((id) => String(id) === idStr) ?? idStr
+    try {
+      const usage = await findMediaUsage(original, req)
+      if (!usage) {
+        await req.payload.delete({ collection: 'media', id: original, req })
+      }
+    } catch {
+      // Ignore if already deleted or referenced by another concurrent document.
     }
   }
 }

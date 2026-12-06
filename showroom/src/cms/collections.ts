@@ -3,6 +3,8 @@ import {
   keepCorePage,
   keepCategory,
   keepMedia,
+  collectMediaIds,
+  cleanupUnusedMedia,
   validParent,
   applyNavGuard,
   keepOwnerOnChange,
@@ -79,7 +81,7 @@ export const Users: CollectionConfig = {
     ],
   },
 }
-export const Pages = content(
+const pagesBase = content(
   'pages',
   [
     slug,
@@ -94,6 +96,10 @@ export const Pages = content(
   'Website',
   '/{slug}',
 )
+export const Pages: CollectionConfig = {
+  ...pagesBase,
+  admin: { ...pagesBase.admin, hidden: true },
+}
 function toSlug(value: string) {
   return value
     .toLowerCase()
@@ -135,7 +141,7 @@ const autoSlug =
   }
 const rowDeleteField: Field = {
   name: 'actions',
-  label: 'Delete',
+  label: 'Actions',
   type: 'ui',
   admin: {
     components: {
@@ -179,7 +185,7 @@ function selectedCategoryIDs(data: unknown) {
 export const Products = content(
   'products',
   [
-    slug,
+    { ...slug, admin: { ...slug.admin, hidden: true } } as Field,
     {
       name: 'categories',
       label: 'Units & subcategories',
@@ -194,12 +200,43 @@ export const Products = content(
       },
     },
     {
+      type: 'collapsible',
+      label: 'Price, material & extra details',
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          ...area('description'),
+          label: 'Description *',
+          validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
+            if (siblingData?._status === 'draft') return true
+            return (
+              (typeof value === 'string' && value.trim().length > 0) ||
+              'Please enter a product description.'
+            )
+          },
+        } as Field,
+        textField('code', 'Product code'),
+        number('price', 'Price in INR (leave empty for price enquiries)'),
+        textField('material'),
+        textField('dimensions', 'Dimensions and units'),
+        textField('availability'),
+        tick('custom', 'Custom sizes available'),
+        ordered,
+        {
+          name: 'specs',
+          type: 'array',
+          fields: [textField('label', 'Specification', true), textField('value', 'Value', true)],
+        },
+      ],
+    },
+    {
       name: 'subcategories',
       label: 'Subcategories (optional)',
       type: 'relationship',
       relationTo: 'categories',
       hasMany: true,
       admin: {
+        hidden: true,
         condition: (_data, siblingData) => selectedCategoryIDs(siblingData).length > 0,
         description: 'Choose a more specific type from the selected categories, if available.',
       },
@@ -254,28 +291,8 @@ export const Products = content(
     },
     {
       type: 'collapsible',
-      label: 'Price, material & extra details (optional)',
-      admin: { initCollapsed: true },
-      fields: [
-        area('description'),
-        textField('code', 'Product code'),
-        number('price', 'Price in INR (leave empty for price enquiries)'),
-        textField('material'),
-        textField('dimensions', 'Dimensions and units'),
-        textField('availability'),
-        tick('custom', 'Custom sizes available'),
-        ordered,
-        {
-          name: 'specs',
-          type: 'array',
-          fields: [textField('label', 'Specification', true), textField('value', 'Value', true)],
-        },
-      ],
-    },
-    {
-      type: 'collapsible',
       label: 'Search & social settings (optional)',
-      admin: { initCollapsed: true },
+      admin: { initCollapsed: true, hidden: true },
       fields: seo(),
     },
     rowDeleteField,
@@ -283,12 +300,16 @@ export const Products = content(
   'Catalogue',
   '/products/{slug}',
 )
-export const Processes = content(
+const processesBase = content(
   'manufacturing',
   [area('description'), ...picture(), ordered],
   'Showroom',
   '/manufacturing',
 )
+export const Processes: CollectionConfig = {
+  ...processesBase,
+  admin: { ...processesBase.admin, hidden: true },
+}
 const galleryBase = content(
   'gallery',
   [...picture(), textField('tags', 'Gallery group'), ordered],
@@ -340,10 +361,15 @@ export const Redirects: CollectionConfig = {
 }
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: 'Gallery', plural: 'Gallery' },
   admin: {
     group: 'Showroom',
     useAsTitle: 'alt',
     listSearchableFields: ['alt', 'filename', 'caption'],
+    defaultColumns: ['alt', 'caption', 'filename'],
+    components: {
+      beforeList: ['/components/GalleryBulkUpload#GalleryBulkUpload'],
+    },
   },
   access: { create: editor, read: () => true, update: editor, delete: editor },
   upload: {
@@ -357,7 +383,11 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data }) => {
+      ({ data, req }) => {
+        const size = req.file?.size ?? (typeof data?.filesize === 'number' ? data.filesize : 0)
+        if (size > 500 * 1024) {
+          throw new APIError('Each image must be 500 KB or smaller.', 400)
+        }
         if (!data) return data
         const current = typeof data.alt === 'string' ? data.alt.trim() : ''
         if (!current) {
@@ -379,7 +409,20 @@ export const Media: CollectionConfig = {
         placeholder: 'Auto-filled from file name if left empty',
       },
     } as Field,
-    { ...area('caption'), admin: { hidden: true } } as Field,
+    {
+      ...area('caption'),
+      label: 'Heading *',
+      admin: {
+        placeholder: 'e.g. Manufacturing, Showroom…',
+      },
+      validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
+        if (siblingData?.mediaGroup && siblingData.mediaGroup !== 'Gallery') return true
+        return (
+          (typeof value === 'string' && value.trim().length > 0) ||
+          'Please enter a Gallery heading.'
+        )
+      },
+    } as Field,
     {
       ...choice(
         'mediaGroup',
@@ -420,6 +463,17 @@ export const Attachments: CollectionConfig = {
     staticDir: '.runtime/private',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
     filesRequiredOnCreate: true,
+  },
+  hooks: {
+    beforeValidate: [
+      ({ data, req }) => {
+        const size = req.file?.size ?? (typeof data?.filesize === 'number' ? data.filesize : 0)
+        if (size > 500 * 1024) {
+          throw new APIError('Each image must be 500 KB or smaller.', 400)
+        }
+        return data
+      },
+    ],
   },
   fields: [],
 }
@@ -545,7 +599,7 @@ for (const collection of [Products, Categories]) {
         : ['title', 'slug', 'description'],
     defaultColumns:
       collection.slug === 'products'
-        ? ['title', 'actions', 'categories']
+        ? ['title', 'categories', 'actions']
         : ['title', 'actions', 'parent'],
     components: {
       edit: {
@@ -564,11 +618,86 @@ Categories.hooks = {
   beforeValidate: [autoSlug('categories')],
   beforeChange: [validParent],
   beforeDelete: [keepCategory],
+  afterChange: [
+    async ({ doc, previousDoc, req }) => {
+      if (!previousDoc) return doc
+      const current = new Set(collectMediaIds(doc).map(String))
+      const removed = collectMediaIds(previousDoc).filter((id) => !current.has(String(id)))
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+      return doc
+    },
+  ],
+  afterDelete: [
+    async ({ doc, req }) => {
+      const removed = collectMediaIds(doc)
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+    },
+  ],
+}
+Processes.hooks = {
+  afterChange: [
+    async ({ doc, previousDoc, req }) => {
+      if (!previousDoc) return doc
+      const current = new Set(collectMediaIds(doc).map(String))
+      const removed = collectMediaIds(previousDoc).filter((id) => !current.has(String(id)))
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+      return doc
+    },
+  ],
+  afterDelete: [
+    async ({ doc, req }) => {
+      const removed = collectMediaIds(doc)
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+    },
+  ],
 }
 Products.hooks = {
   beforeValidate: [
     autoSlug('products'),
     async ({ data, originalDoc, req }) => {
+      const rawCategories = data?.categories ?? originalDoc?.categories
+      if (Array.isArray(rawCategories)) {
+        const ids = rawCategories
+          .map((c) => (typeof c === 'object' && c !== null && 'id' in c ? c.id : c))
+          .filter((id): id is string | number => typeof id === 'string' || typeof id === 'number')
+        if (!ids.length) {
+          throw new APIError('Please select a Unit and at least one subcategory.', 400)
+        }
+        const { docs } = await req.payload.find({
+          collection: 'categories',
+          where: { id: { in: ids } },
+          depth: 0,
+          limit: 100,
+          req,
+        })
+        const subs = docs.filter((d) => d.parent != null)
+        if (!subs.length) {
+          const { totalDocs: childCount } = await req.payload.count({
+            collection: 'categories',
+            where: { parent: { in: ids } },
+            req,
+          })
+          if (childCount > 0) {
+            throw new APIError(
+              'Please select at least one subcategory for the chosen Unit.',
+              400,
+            )
+          }
+        }
+        if (data && 'categories' in data) {
+          const merged = new Set<string | number>(ids)
+          for (const sub of subs) {
+            const parentId =
+              typeof sub.parent === 'object' && sub.parent !== null && 'id' in sub.parent
+                ? sub.parent.id
+                : sub.parent
+            if (typeof parentId === 'string' || typeof parentId === 'number') {
+              merged.add(parentId)
+            }
+          }
+          data.categories = Array.from(merged)
+        }
+      }
       if (!data?.featured) return data
       const { totalDocs } = await req.payload.count({
         collection: 'products',
@@ -585,6 +714,21 @@ Products.hooks = {
         )
       }
       return data
+    },
+  ],
+  afterChange: [
+    async ({ doc, previousDoc, req }) => {
+      if (!previousDoc) return doc
+      const current = new Set(collectMediaIds(doc).map(String))
+      const removed = collectMediaIds(previousDoc).filter((id) => !current.has(String(id)))
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+      return doc
+    },
+  ],
+  afterDelete: [
+    async ({ doc, req }) => {
+      const removed = collectMediaIds(doc)
+      if (removed.length) await cleanupUnusedMedia(removed, req)
     },
   ],
 }

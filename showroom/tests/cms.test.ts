@@ -65,7 +65,7 @@ test('CMS publications, drafts, revisions, ownership and relationships persist a
     const gallery = await p.create({
       collection: 'media',
       filePath: 'public/images/bedroom.webp',
-      data: { alt: 'Verification photo' },
+      data: { alt: 'Verification photo', mediaGroup: 'Product' },
     })
     await p.updateGlobal({ slug: 'settings', data: { logo: gallery.id, _status: 'published' } })
     assert.equal(
@@ -78,7 +78,13 @@ test('CMS publications, drafts, revisions, ownership and relationships persist a
     })
     const item = await p.create({
       collection: 'products',
-      data: { title: 'New bed', slug: 'test-bed', categories: [category.id], _status: 'draft' },
+      data: {
+        title: 'New bed',
+        slug: 'test-bed',
+        description: 'Solid wood test bed.',
+        categories: [category.id],
+        _status: 'draft',
+      },
       draft: true,
     })
     assert.equal((await visible('products')).totalDocs, 0)
@@ -147,6 +153,50 @@ test('CMS publications, drafts, revisions, ownership and relationships persist a
       where: { parent: { equals: page.id } },
     })
     assert.ok(revisions.totalDocs >= 2)
+    assert.equal(p.config.upload.limits?.fileSize, 500 * 1024)
+    const mediaCol = p.collections['media']?.config
+    assert.ok(mediaCol?.hooks?.beforeValidate?.length)
+    await assert.rejects(
+      async () => {
+        for (const hook of mediaCol.hooks.beforeValidate) {
+          await hook({
+            data: { filesize: 500 * 1024 + 1 },
+            operation: 'create',
+            req: {} as never,
+            collection: mediaCol,
+            context: {},
+          })
+        }
+      },
+      /500 KB/,
+    )
+    const removablePhoto = await p.create({
+      collection: 'media',
+      filePath: 'public/images/bedroom.webp',
+      data: { alt: 'Removable product photo', mediaGroup: 'Product' },
+    })
+    const productWithPhoto = await p.create({
+      collection: 'products',
+      data: {
+        title: 'Photo cleanup chair',
+        slug: 'photo-cleanup-chair',
+        description: 'Testing automatic media DB cleanup.',
+        categories: [category.id],
+        image: removablePhoto.id,
+        _status: 'published',
+      },
+    })
+    await p.update({
+      collection: 'products',
+      id: productWithPhoto.id,
+      data: { image: null, _status: 'published' },
+    })
+    const remainingMedia = await p.find({
+      collection: 'media',
+      where: { id: { equals: removablePhoto.id } },
+      depth: 0,
+    })
+    assert.equal(remainingMedia.totalDocs, 0)
     await assert.rejects(() =>
       p.create({ collection: 'products', overrideAccess: false, data: { title: 'Unauthorized' } }),
     )

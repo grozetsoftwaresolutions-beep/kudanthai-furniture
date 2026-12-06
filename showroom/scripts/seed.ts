@@ -12,6 +12,7 @@ const nav = [
   ['Home', '/'],
   ['Collections', '/collections'],
   ['Manufacturing', '/manufacturing'],
+  ['Our Gallery', '/gallery'],
   ['Custom Furniture', '/custom-furniture'],
   ['Bulk Orders', '/bulk-orders'],
   ['About Us', '/about'],
@@ -285,6 +286,11 @@ try {
         },
       ],
     }),
+    section('reviews', {
+      eyebrow: 'GOOGLE REVIEWS',
+      title: 'Customer reviews',
+      enabled: true,
+    }),
     section('cta', {
       ...direction(
         'Furnishing a larger space?',
@@ -294,7 +300,6 @@ try {
       ),
       background: 'espresso',
     }),
-    section('reviews', { title: 'Customer reviews', enabled: false }),
     visit,
   ]
   const pages = [

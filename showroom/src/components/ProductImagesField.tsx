@@ -5,6 +5,7 @@ import { useForm, useFormFields, useListDrawer } from '@payloadcms/ui'
 import { ArrowLeft, ArrowRight, ImagePlus, Images, Trash2, Upload } from 'lucide-react'
 
 const MAX_IMAGES = 4
+const MAX_IMAGE_BYTES = 500 * 1024
 
 type MediaDoc = {
   id: number | string
@@ -59,6 +60,7 @@ export function ProductImagesField() {
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const sessionUploadedRef = useRef<Set<string>>(new Set())
 
   const [ListDrawer, ListDrawerToggler, { closeDrawer }] = useListDrawer({
     collectionSlugs: ['media'],
@@ -121,9 +123,16 @@ export function ProductImagesField() {
       setError(`You can upload up to ${MAX_IMAGES} images per product.`)
       return
     }
-    const files = Array.from(fileList)
-      .filter((file) => file.type.startsWith('image/'))
-      .slice(0, remaining)
+    const imageFiles = Array.from(fileList).filter((file) => file.type.startsWith('image/'))
+    const oversized = imageFiles.filter((file) => file.size > MAX_IMAGE_BYTES)
+    if (oversized.length) {
+      setError(
+        `Each image must be 500 KB or smaller. Too large: ${oversized.map((f) => f.name).join(', ')}.`,
+      )
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
+    const files = imageFiles.slice(0, remaining)
     if (!files.length) return
 
     setError(null)
@@ -133,7 +142,7 @@ export function ProductImagesField() {
         const file = files[i]
         setUploading(`Uploading ${i + 1} of ${files.length}…`)
         const form = new FormData()
-        form.append('_payload', JSON.stringify({ alt: cleanLabel(file.name) }))
+        form.append('_payload', JSON.stringify({ alt: cleanLabel(file.name), mediaGroup: 'Product' }))
         form.append('file', file, file.name)
         const res = await fetch('/api/media', {
           method: 'POST',
@@ -145,6 +154,7 @@ export function ProductImagesField() {
           throw new Error(text || `Upload failed (${res.status})`)
         }
         const { doc } = (await res.json()) as { doc: MediaDoc }
+        sessionUploadedRef.current.add(String(doc.id))
         setMediaMap((prev) => ({ ...prev, [String(doc.id)]: doc }))
         uploaded.push(doc.id)
       }
@@ -167,8 +177,15 @@ export function ProductImagesField() {
   }
 
   function removeImage(index: number) {
+    const removedId = ids[index]
     const next = ids.filter((_, i) => i !== index)
     syncImages(next)
+    if (removedId != null && sessionUploadedRef.current.has(String(removedId))) {
+      sessionUploadedRef.current.delete(String(removedId))
+      void fetch(`/api/media/${removedId}`, { method: 'DELETE', credentials: 'include' }).catch(
+        () => {},
+      )
+    }
   }
 
   return (
@@ -275,7 +292,7 @@ export function ProductImagesField() {
           </div>
           <span className="product-images-hint">
             <ImagePlus size={14} aria-hidden="true" />
-            Or drag and drop up to {MAX_IMAGES} images here
+            Or drag and drop up to {MAX_IMAGES} images here (max 500 KB per image)
           </span>
         </div>
       )}

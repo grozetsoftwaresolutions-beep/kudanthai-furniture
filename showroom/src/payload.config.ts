@@ -180,7 +180,7 @@ export default buildConfig({
     },
   ],
   csrf: process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : [],
-  upload: { limits: { fileSize: 4 * 1024 * 1024 }, abortOnLimit: true },
+  upload: { limits: { fileSize: 500 * 1024 }, abortOnLimit: true },
   plugins: blobToken
     ? [
         vercelBlobStorage({

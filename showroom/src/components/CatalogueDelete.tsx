@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useDocumentInfo, useListQuery } from '@payloadcms/ui'
-import { Trash2, X } from 'lucide-react'
+import { Pencil, Trash2, X } from 'lucide-react'
 import type { DefaultCellComponentProps } from 'payload'
 
 function DeleteConfirmDialog({
@@ -110,17 +110,18 @@ export function EditDeleteButton() {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (!id || hasDeletePermission === false) return null
   if (collectionSlug !== 'products' && collectionSlug !== 'categories') return null
 
   const slug = collectionSlug
   const kind = slug === 'products' ? 'product' : 'category'
+  const canDelete = !!id && hasDeletePermission !== false
 
   async function handleConfirm() {
+    if (!id) return
     setDeleting(true)
     setError(null)
     try {
-      await performDelete(slug, id!)
+      await performDelete(slug, id)
       setOpen(false)
       router.push(`/admin/collections/${slug}`)
       router.refresh()
@@ -132,19 +133,30 @@ export function EditDeleteButton() {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className="delete-trigger"
-        onClick={() => {
-          setError(null)
-          setOpen(true)
-        }}
+    <div className="edit-doc-actions">
+      {canDelete && (
+        <button
+          type="button"
+          className="delete-trigger"
+          aria-label={`Delete ${kind}`}
+          title={`Delete ${kind}`}
+          onClick={() => {
+            setError(null)
+            setOpen(true)
+          }}
+        >
+          <Trash2 size={16} aria-hidden="true" />
+        </button>
+      )}
+      <a
+        href={`/admin/collections/${slug}`}
+        className="edit-close-btn"
+        aria-label={`Back to ${slug}`}
+        title={`Back to ${slug}`}
       >
-        <Trash2 size={15} aria-hidden="true" />
-        Delete {kind}
-      </button>
-      {open && (
+        <X size={16} aria-hidden="true" />
+      </a>
+      {open && canDelete && (
         <DeleteConfirmDialog
           open={open}
           title={title || ''}
@@ -155,7 +167,7 @@ export function EditDeleteButton() {
           onConfirm={() => void handleConfirm()}
         />
       )}
-    </>
+    </div>
   )
 }
 
@@ -189,20 +201,30 @@ export function RowDeleteCell({ collectionSlug, rowData }: DefaultCellComponentP
 
   return (
     <>
-      <button
-        type="button"
-        className="delete-row-btn"
-        aria-label={`Delete ${label || kind}`}
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          setError(null)
-          setOpen(true)
-        }}
-      >
-        <Trash2 size={14} aria-hidden="true" />
-        Delete
-      </button>
+      <div className="row-actions-group">
+        <a
+          href={`/admin/collections/${collectionSlug}/${id}`}
+          className="edit-row-btn"
+          aria-label={`Edit ${label || kind}`}
+          title="Edit"
+        >
+          <Pencil size={14} aria-hidden="true" />
+        </a>
+        <button
+          type="button"
+          className="delete-row-btn"
+          aria-label={`Delete ${label || kind}`}
+          title="Delete"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setError(null)
+            setOpen(true)
+          }}
+        >
+          <Trash2 size={14} aria-hidden="true" />
+        </button>
+      </div>
       {open && (
         <DeleteConfirmDialog
           open={open}
