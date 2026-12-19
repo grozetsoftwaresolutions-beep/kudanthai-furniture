@@ -697,6 +697,36 @@ Products.hooks = {
           }
           data.categories = Array.from(merged)
         }
+        const unitIds = new Set<string | number>()
+        for (const doc of docs) {
+          if (doc.parent == null) {
+            unitIds.add(doc.id)
+          } else {
+            const parentId =
+              typeof doc.parent === 'object' && doc.parent !== null && 'id' in doc.parent
+                ? doc.parent.id
+                : doc.parent
+            if (typeof parentId === 'string' || typeof parentId === 'number') {
+              unitIds.add(parentId)
+            }
+          }
+        }
+        for (const unitId of unitIds) {
+          const { totalDocs: unitCount } = await req.payload.count({
+            collection: 'products',
+            where: {
+              categories: { in: [unitId] },
+              ...(originalDoc?.id ? { id: { not_equals: originalDoc.id } } : {}),
+            },
+            req,
+          })
+          if (unitCount >= 12) {
+            throw new APIError(
+              'Maximum 12 products are allowed per Unit. Delete an existing product in this Unit before adding another.',
+              400,
+            )
+          }
+        }
       }
       if (!data?.featured) return data
       const { totalDocs } = await req.payload.count({

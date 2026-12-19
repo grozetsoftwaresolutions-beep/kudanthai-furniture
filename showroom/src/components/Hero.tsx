@@ -5,11 +5,11 @@ import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { destination, photo, type Section, type Settings } from '@/lib/design'
 export function Hero({ block: b, s }: { block: Section; s: Settings }) {
   const reducedMotion = useReducedMotion()
-  const [manuallyNavigated, setManuallyNavigated] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
   const [slide, setSlide] = useState({ index: 0, previous: -1, direction: 1 })
   const slides = [{ ...b, title: b.caption, link: b.link }, ...(b.items || [])]
   const current = slides[slide.index] || slides[0]
-  const rotating = s.animations !== false && !reducedMotion && !manuallyNavigated && slides.length > 1
+  const rotating = s.animations !== false && !reducedMotion && slides.length > 1
 
   useEffect(() => {
     if (!rotating) return
@@ -22,10 +22,10 @@ export function Hero({ block: b, s }: { block: Section; s: Settings }) {
       }))
     }, 3500)
     return () => window.clearInterval(timer)
-  }, [rotating, slides.length])
+  }, [rotating, slides.length, resetKey])
 
   function move(step: number) {
-    setManuallyNavigated(true)
+    setResetKey((k) => k + 1)
     setSlide(({ index }) => ({
       index: (index + step + slides.length) % slides.length,
       previous: index,
@@ -88,6 +88,16 @@ export function Hero({ block: b, s }: { block: Section; s: Settings }) {
               )
             })}
           </div>
+          {slides.length > 1 && (
+            <div className="hero-nav" aria-label="Banner slide controls">
+              <button type="button" aria-label="Previous slide" onClick={() => move(-1)}>
+                <ChevronLeft size={18} />
+              </button>
+              <button type="button" aria-label="Next slide" onClick={() => move(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </MotionConfig>

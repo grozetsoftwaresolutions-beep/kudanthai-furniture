@@ -462,6 +462,33 @@ select:focus-visible {
   background: linear-gradient(transparent, #24170fc9);
   pointer-events: none;
 }
+.hero-nav {
+  position: absolute;
+  z-index: 5;
+  right: 22px;
+  bottom: 18px;
+  display: flex;
+  gap: 8px;
+}
+.hero-nav button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 250, 242, 0.55);
+  background: rgba(36, 23, 15, 0.52);
+  color: #fffaf2;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.hero-nav button:hover {
+  background: rgba(36, 23, 15, 0.8);
+  border-color: #d8b57d;
+  transform: scale(1.05);
+}
 .photo-controls {
   position: absolute;
   z-index: 5;
@@ -1185,6 +1212,14 @@ dl > div {
 .drawer-links details {
   padding-left: 16px;
   font-size: 13px;
+}
+.drawer-sublinks {
+  padding-left: 16px;
+  font-size: 13px;
+}
+.drawer-sublinks a {
+  padding: 8px 0;
+  color: var(--muted);
 }
 .lightbox {
   max-width: 95vw;
@@ -2006,6 +2041,36 @@ html[data-motion='off'] * {
 
 .featured-track.room-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 701px) {
+  .continuous-slider {
+    overflow: hidden;
+    width: 100%;
+    padding-block: 6px;
+  }
+  .continuous-track {
+    display: flex;
+    gap: 22px;
+    width: max-content;
+    animation: continuous-slide-desktop 28s linear infinite;
+    will-change: transform;
+  }
+  .continuous-slider:hover .continuous-track,
+  .continuous-slider:active .continuous-track {
+    animation-play-state: paused;
+  }
+  .continuous-slide {
+    flex: 0 0 clamp(250px, 22vw, 320px);
+    min-width: 0;
+  }
+}
+@keyframes continuous-slide-desktop {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 11px));
+  }
 }
 @media (max-width: 700px) {
   .featured-track.room-grid {

@@ -51,7 +51,7 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
   const pathname = usePathname()
   const [overlay, setOverlay] = useState<'search' | 'menu' | null>(null),
     [closing, setClosing] = useState(false),
-    [mega, setMega] = useState(false)
+    [openMenu, setOpenMenu] = useState<string | null>(null)
   const modal = useRef<HTMLDialogElement>(null),
     group = useRef<HTMLDivElement>(null),
     closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -105,7 +105,7 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
   }, [])
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (!group.current?.contains(e.target as Node)) setMega(false)
+      if (!group.current?.contains(e.target as Node)) setOpenMenu(null)
     }
     document.addEventListener('click', close)
     return () => document.removeEventListener('click', close)
@@ -124,20 +124,29 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
             aria-label="Main navigation"
             ref={group}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setMega(false)
+              if (e.key === 'Escape') setOpenMenu(null)
             }}
           >
             {links.map((l) => {
-              const hasMenu = l.href === '/collections' || !!l.children?.length
+              const isManufacturing = l.href === '/manufacturing'
+              const manufacturingLinks = [
+                { label: 'Sofa Manufacturing', href: '/manufacturing' },
+                {
+                  label: 'Wooden Furnitures Manufacturing',
+                  href: '/manufacturing/wooden-furniture',
+                },
+              ]
+              const hasMenu = l.href === '/collections' || isManufacturing || !!l.children?.length
+              const isOpen = openMenu === l.href
               return (
               <div
-                className={'nav-entry ' + (l.href === '/collections' ? 'has-menu' : '')}
+                className={'nav-entry ' + (hasMenu ? 'has-menu' : '')}
                 key={l.label}
                 onMouseEnter={() => {
-                  if (hasMenu) setMega(true)
+                  if (hasMenu) setOpenMenu(l.href)
                 }}
                 onMouseLeave={() => {
-                  if (hasMenu) setMega(false)
+                  if (hasMenu) setOpenMenu(null)
                 }}
               >
                 <a
@@ -150,17 +159,17 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
                 >
                   {l.label}
                 </a>
-                {(l.href === '/collections' || !!l.children?.length) && (
+                {hasMenu && (
                   <>
                     <button
                       className="drop-trigger"
                       aria-label={'Show ' + l.label + ' menu'}
-                      aria-expanded={mega}
-                      onClick={() => setMega(!mega)}
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenMenu(isOpen ? null : l.href)}
                     >
                       <ChevronDown size={12} />
                     </button>
-                    {mega && (
+                    {isOpen && (
                       <div className="mega">
                         {l.href === '/collections'
                           ? cats
@@ -171,11 +180,17 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
                                   {c.title}
                                 </a>
                               ))
-                          : l.children?.map((i) => (
-                              <a key={i.href} href={destination(i.href, s)}>
-                                {i.label}
-                              </a>
-                            ))}
+                          : isManufacturing
+                            ? manufacturingLinks.map((i) => (
+                                <a key={i.href} href={i.href}>
+                                  {i.label}
+                                </a>
+                              ))
+                            : l.children?.map((i) => (
+                                <a key={i.href} href={destination(i.href, s)}>
+                                  {i.label}
+                                </a>
+                              ))}
                       </div>
                     )}
                   </>
@@ -235,14 +250,23 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
                       <ArrowUpRight size={16} />
                     </a>
                     {n.href === '/collections' && (
-                      <details>
-                        <summary>Browse categories</summary>
-                        {cats.map((c) => (
-                          <a href={'/collections/' + c.slug} key={c.id}>
-                            {c.title}
-                          </a>
-                        ))}
-                      </details>
+                      <div className="drawer-sublinks">
+                        {cats
+                          .filter((c) => !c.parent)
+                          .map((c) => (
+                            <a href={'/collections/' + c.slug} key={c.id}>
+                              {c.title}
+                            </a>
+                          ))}
+                      </div>
+                    )}
+                    {n.href === '/manufacturing' && (
+                      <div className="drawer-sublinks">
+                        <a href="/manufacturing">Sofa Manufacturing</a>
+                        <a href="/manufacturing/wooden-furniture">
+                          Wooden Furnitures Manufacturing
+                        </a>
+                      </div>
                     )}
                     {n.children?.map((c) => (
                       <a href={destination(c.href, s)} key={c.label}>

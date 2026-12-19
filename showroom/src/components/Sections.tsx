@@ -196,59 +196,66 @@ function Actions({ b, s }: Props) {
 }
 function Split({ b, s }: Props) {
   return (
-    <div className={'wrap section editorial ' + (b.variant || '')}>
-      {photo(b) && (
-        <img
-          className="editorial-pic"
-          src={photo(b, 'hero')}
-          alt={b.image?.alt || b.caption || b.title}
-          loading="lazy"
-        />
-      )}
-      <div>
-        {b.eyebrow && (
-          <div className="kicker">
-            <i />
-            {b.eyebrow}
-          </div>
+    <>
+      <div className={'wrap section editorial ' + (b.variant || '')}>
+        {photo(b) && (
+          <img
+            className="editorial-pic"
+            src={photo(b, 'hero')}
+            alt={b.image?.alt || b.caption || b.title}
+            loading="lazy"
+          />
         )}
-        <h2>{b.title}</h2>
-        <p>{b.description}</p>
-        {b.eyebrow === 'OUR MANUFACTURING' && (
-          <ul className="split-desktop-details">
-            <li>
-              <strong>3 Dedicated Manufacturing Units</strong> — Particle board furniture, solid
-              wood pieces, and cushioned luxury sofas built in-house.
-            </li>
-            <li>
-              <strong>Seasoned Timber &amp; Precision Joinery</strong> — Quality hardwood framing,
-              laminate finishes, and custom upholstery tailored to your space.
-            </li>
-            <li>
-              <strong>Custom Dimensions &amp; Bulk Orders</strong> — Direct workshop pricing with
-              made-to-measure sizing for homes, offices, and institutions.
-            </li>
-          </ul>
-        )}
-        {b.link === '/custom-furniture' && (
-          <ul className="split-desktop-details">
-            <li>
-              <strong>Exact Room Measurements</strong> — Tailored width, height, and depth to fit
-              your wall, corner, or floor plan cleanly.
-            </li>
-            <li>
-              <strong>Choice of Wood, Laminates &amp; Fabrics</strong> — Select particle board
-              finishes, solid wood polish, or sofa upholstery to match your interior.
-            </li>
-            <li>
-              <strong>Direct Showroom Consultation</strong> — Share your size requirements for quick
-              feasibility, timeline, and pricing guidance.
-            </li>
-          </ul>
-        )}
-        <Actions b={b} s={s} />
+        <div>
+          {b.eyebrow && (
+            <div className="kicker">
+              <i />
+              {b.eyebrow}
+            </div>
+          )}
+          <h2>{b.title}</h2>
+          <p>{b.description}</p>
+          {b.eyebrow === 'OUR MANUFACTURING' && (
+            <ul className="split-desktop-details">
+              <li>
+                <strong>3 Dedicated Manufacturing Units</strong> — Particle board furniture, solid
+                wood pieces, and cushioned luxury sofas built in-house.
+              </li>
+              <li>
+                <strong>Seasoned Timber &amp; Precision Joinery</strong> — Quality hardwood framing,
+                laminate finishes, and custom upholstery tailored to your space.
+              </li>
+              <li>
+                <strong>Custom Dimensions &amp; Bulk Orders</strong> — Direct workshop pricing with
+                made-to-measure sizing for homes, offices, and institutions.
+              </li>
+            </ul>
+          )}
+          {b.link === '/custom-furniture' && (
+            <ul className="split-desktop-details">
+              <li>
+                <strong>Exact Room Measurements</strong> — Tailored width, height, and depth to fit
+                your wall, corner, or floor plan cleanly.
+              </li>
+              <li>
+                <strong>Choice of Wood, Laminates &amp; Fabrics</strong> — Select particle board
+                finishes, solid wood polish, or sofa upholstery to match your interior.
+              </li>
+              <li>
+                <strong>Direct Showroom Consultation</strong> — Share your size requirements for quick
+                feasibility, timeline, and pricing guidance.
+              </li>
+            </ul>
+          )}
+          <Actions b={b} s={s} />
+        </div>
       </div>
-    </div>
+      {b.title === 'Manufacturers, makers and sellers' && (
+        <div className="wrap section">
+          <WorkshopPlaces />
+        </div>
+      )}
+    </>
   )
 }
 function Location({ b, s }: Props) {
@@ -338,6 +345,30 @@ const stageDetails: Record<string, string[]> = {
   ],
 }
 
+function WorkshopPlaces() {
+  return (
+    <div className="workshop-places">
+      <div className="kicker">
+        <i />
+        OUR MANUFACTURING PLACES
+      </div>
+      <h2>Two dedicated workshop units</h2>
+      <p>Visit our manufacturing units in and around Darasuram, Kumbakonam.</p>
+      <div className="workshop-places-grid">
+        {manufacturingPlaces.map((place) => (
+          <article className="workshop-place-card" key={place.name}>
+            <img src={place.image} alt={place.alt} loading="lazy" />
+            <div className="workshop-place-body">
+              <h3>{place.name}</h3>
+              <p>{place.description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 async function Process({ b, s }: Props) {
   const records = await entries('manufacturing')
   return (
@@ -372,35 +403,7 @@ async function Process({ b, s }: Props) {
           )
         })}
       </div>
-      <div className="workshop-places">
-        <div className="kicker">
-          <i />
-          OUR MANUFACTURING PLACES
-        </div>
-        <h2>Two dedicated workshop units</h2>
-        <p>Visit our manufacturing units in and around Darasuram, Kumbakonam.</p>
-        <div className="workshop-places-grid">
-          {manufacturingPlaces.map((place) => (
-            <article className="workshop-place-card" key={place.name}>
-              <img src={place.image} alt={place.alt} loading="lazy" />
-              <div className="workshop-place-body">
-                <h3>{place.name}</h3>
-                <p>{place.description}</p>
-                <p className="workshop-place-address">{place.address}</p>
-                <a
-                  className="btn dark"
-                  href={destination(place.mapLink, s)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MapPin size={16} />
-                  View location
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
+      <WorkshopPlaces />
     </div>
   )
 }

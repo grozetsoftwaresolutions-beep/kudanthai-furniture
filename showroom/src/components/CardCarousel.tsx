@@ -37,7 +37,7 @@ export function CardCarousel({
   const forward = direction === 'right' ? 1 : -1
   const [slide, setSlide] = useState({ index: 0, previous: -1, direction: forward })
   const count = slides.length
-  const isMarquee = mobile && variant === 'marquee' && count > 1 && !reducedMotion
+  const isMarquee = variant === 'marquee' && count > 1 && !reducedMotion
   const rotating =
     mobile &&
     variant !== 'marquee' &&

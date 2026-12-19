@@ -23,3 +23,6 @@ The original supplied logo is preserved in `public/images/official-logo.png`. Th
 
 The site links to telephone, WhatsApp and Google Maps. Customer enquiry forms prepare a WhatsApp message for the showroom. The customer sends it in WhatsApp. Administrators can publish and restore content without a redeployment.
 
+admin@kudanthai.com
+
+admin@kudanthai

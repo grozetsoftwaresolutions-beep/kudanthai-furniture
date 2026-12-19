@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useField } from '@payloadcms/ui'
+import { useDocumentInfo, useField } from '@payloadcms/ui'
 import { Check, Lock } from 'lucide-react'
+
+const MAX_PRODUCTS_PER_UNIT = 12
 
 type CategoryDoc = {
   id: number | string
@@ -43,8 +45,10 @@ function parentSlugOf(cat: CategoryDoc): string | undefined {
 }
 
 export function ProductCategoriesField() {
+  const { id: currentProductId } = useDocumentInfo()
   const { value, setValue, showError, errorMessage } = useField<unknown>({ path: 'categories' })
   const [categories, setCategories] = useState<CategoryDoc[]>([])
+  const [unitCounts, setUnitCounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [activeUnitSlug, setActiveUnitSlug] = useState<string>('')
 
@@ -124,6 +128,38 @@ export function ProductCategoriesField() {
   const currentUnitSlug = activeUnitSlug || inferredUnitSlug
   const activeGroup = unitGroups.find((g) => g.slug === currentUnitSlug)
 
+  useEffect(() => {
+    const units = unitGroups.filter((g) => g.unitDoc)
+    if (!units.length) return
+    let active = true
+    Promise.all(
+      units.map(async (g) => {
+        const params = new URLSearchParams({
+          limit: '0',
+          'where[categories][in]': String(g.unitDoc!.id),
+        })
+        if (currentProductId != null) {
+          params.set('where[id][not_equals]', String(currentProductId))
+        }
+        const res = await fetch(`/api/products?${params.toString()}`, { credentials: 'include' })
+        if (!res.ok) return [g.slug, 0] as const
+        const data = (await res.json()) as { totalDocs?: number }
+        return [g.slug, typeof data.totalDocs === 'number' ? data.totalDocs : 0] as const
+      }),
+    )
+      .then((entries) => {
+        if (!active) return
+        setUnitCounts(Object.fromEntries(entries))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [unitGroups, currentProductId])
+
+  const activeUnitCount = activeGroup ? (unitCounts[activeGroup.slug] ?? 0) : 0
+  const activeUnitFull = !!activeGroup?.unitDoc && activeUnitCount >= MAX_PRODUCTS_PER_UNIT
+
   const selectedSubCount = activeGroup
     ? activeGroup.subcategories.filter((sub) => selectedKeySet.has(String(sub.id))).length
     : 0
@@ -189,19 +225,37 @@ export function ProductCategoriesField() {
             onChange={(e) => handleUnitChange(e.target.value)}
           >
             <option value="">Select a Unit…</option>
-            {unitGroups.map((group) => (
-              <option key={group.slug} value={group.slug}>
-                {group.title}
-              </option>
-            ))}
+            {unitGroups.map((group) => {
+              const count = unitCounts[group.slug]
+              const suffix =
+                group.unitDoc && typeof count === 'number'
+                  ? ` (${count}/${MAX_PRODUCTS_PER_UNIT}${count >= MAX_PRODUCTS_PER_UNIT ? ' · Full' : ''})`
+                  : ''
+              return (
+                <option key={group.slug} value={group.slug}>
+                  {group.title}
+                  {suffix}
+                </option>
+              )
+            })}
           </select>
 
           {activeGroup && (
             <div className="product-category-section">
               <div className="product-category-section-head">
                 <strong>{activeGroup.title}</strong>
-                <span>Required: pick at least 1 subcategory</span>
+                <span>
+                  {activeGroup.unitDoc
+                    ? `${activeUnitCount} / ${MAX_PRODUCTS_PER_UNIT} products used`
+                    : 'Required: pick at least 1 subcategory'}
+                </span>
               </div>
+              {activeUnitFull && (
+                <p className="product-images-error" style={{ marginBottom: '10px' }}>
+                  This unit already has the maximum of {MAX_PRODUCTS_PER_UNIT} products. Delete an
+                  existing product in {activeGroup.title} before adding another.
+                </p>
+              )}
               {activeGroup.unitDoc && (
                 <div className="product-category-pills" style={{ marginBottom: '10px' }}>
                   <span className="product-category-pill is-selected" aria-label="Unit included">
