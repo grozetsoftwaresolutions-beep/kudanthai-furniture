@@ -592,20 +592,22 @@ function Cta({ b, s }: Props) {
   )
 }
 async function HeroSection({ b, s }: Props) {
-  const heroProducts = (await entries('products')).filter((p) => p.heroSlider && photo(p, 'hero'))
-  if (!heroProducts.length) return <Hero block={b} s={s} />
-  const [first, ...rest] = heroProducts
+  const heroItems = (await entries('gallery')).filter(
+    (item) => (item as { tags?: string }).tags === 'hero-slider' && photo(item, 'hero'),
+  )
+  if (!heroItems.length) return <Hero block={b} s={s} />
+  const [first, ...rest] = heroItems
   const block: Section = {
     ...b,
     image: first.image,
     sample: first.sample,
     caption: first.title,
-    link: '/products/' + first.slug,
-    items: rest.map((p) => ({
-      image: p.image,
-      sample: p.sample,
-      title: p.title,
-      link: '/products/' + p.slug,
+    link: b.link,
+    items: rest.map((item) => ({
+      image: item.image,
+      sample: item.sample,
+      title: item.title,
+      link: b.link,
     })),
   }
   return <Hero block={block} s={s} />

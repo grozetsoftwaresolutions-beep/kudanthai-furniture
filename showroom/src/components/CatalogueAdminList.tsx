@@ -19,7 +19,12 @@ export function CatalogueAdminList(props: ListViewClientProps) {
     return <DefaultListView {...props} />
   }
 
-  const label = collectionSlug === 'products' ? 'Add product' : 'Add category'
+  const label =
+    collectionSlug === 'products'
+      ? 'Add product'
+      : collectionSlug === 'gallery'
+        ? 'Add first page image'
+        : 'Add category'
   const action = (
     <Link className="catalogue-add" href={newDocumentURL}>
       <Plus size={16} aria-hidden="true" />

@@ -17,7 +17,7 @@ function DeleteConfirmDialog({
 }: {
   open: boolean
   title: string
-  kind: 'product' | 'category'
+  kind: 'product' | 'category' | 'first page image'
   deleting: boolean
   error: string | null
   onCancel: () => void
@@ -110,10 +110,12 @@ export function EditDeleteButton() {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (collectionSlug !== 'products' && collectionSlug !== 'categories') return null
+  if (collectionSlug !== 'products' && collectionSlug !== 'categories' && collectionSlug !== 'gallery')
+    return null
 
   const slug = collectionSlug
-  const kind = slug === 'products' ? 'product' : 'category'
+  const kind =
+    slug === 'products' ? 'product' : slug === 'gallery' ? 'first page image' : 'category'
   const canDelete = !!id && hasDeletePermission !== false
 
   async function handleConfirm() {
@@ -179,9 +181,18 @@ export function RowDeleteCell({ collectionSlug, rowData }: DefaultCellComponentP
   const [error, setError] = useState<string | null>(null)
 
   const id = rowData?.id as number | string | undefined
-  if (!id || (collectionSlug !== 'products' && collectionSlug !== 'categories')) return null
+  if (
+    !id ||
+    (collectionSlug !== 'products' && collectionSlug !== 'categories' && collectionSlug !== 'gallery')
+  )
+    return null
 
-  const kind = collectionSlug === 'products' ? 'product' : 'category'
+  const kind =
+    collectionSlug === 'products'
+      ? 'product'
+      : collectionSlug === 'gallery'
+        ? 'first page image'
+        : 'category'
   const label = typeof rowData.title === 'string' && rowData.title ? rowData.title : ''
 
   async function handleConfirm() {

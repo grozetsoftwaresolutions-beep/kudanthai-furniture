@@ -273,7 +273,10 @@ export const Products = content(
       },
     },
     tick('featured', 'Featured furniture (show on homepage)'),
-    tick('heroSlider', 'Show in homepage banner slider (first page)'),
+    {
+      ...tick('heroSlider', 'Show in homepage banner slider (first page)'),
+      admin: { hidden: true },
+    } as Field,
     {
       name: 'variants',
       label: 'Product variants (different sizes, colours, etc.)',
@@ -312,13 +315,53 @@ export const Processes: CollectionConfig = {
 }
 const galleryBase = content(
   'gallery',
-  [...picture(), textField('tags', 'Gallery group'), ordered],
-  'Showroom',
-  '/gallery',
+  [
+    ...(() => {
+      const [mainImage, ...rest] = picture()
+      return [
+        {
+          ...mainImage,
+          admin: {
+            ...mainImage.admin,
+            components: {
+              Field: '/components/FirstPageSliderToggle#FirstPageImageUpload',
+            },
+          },
+        } as Field,
+        ...rest,
+      ]
+    })(),
+    {
+      ...textField('tags', 'Show in homepage banner slider (first page)'),
+      defaultValue: 'hero-slider',
+      admin: {
+        components: {
+          Field: '/components/FirstPageSliderToggle#FirstPageSliderToggle',
+        },
+      },
+    } as Field,
+    ordered,
+    rowDeleteField,
+  ],
+  'Catalogue',
+  '/',
 )
 export const Gallery: CollectionConfig = {
   ...galleryBase,
-  admin: { ...galleryBase.admin, hidden: true },
+  labels: { singular: 'First page image', plural: 'First page images' },
+  admin: {
+    ...galleryBase.admin,
+    hidden: false,
+    useAsTitle: 'title',
+    listSearchableFields: ['title'],
+    defaultColumns: ['title', 'order', 'actions'],
+    components: {
+      edit: {
+        beforeDocumentControls: ['/components/CatalogueDelete#EditDeleteButton'],
+      },
+      views: { list: { Component: '/components/CatalogueAdminList#CatalogueAdminList' } },
+    },
+  },
 }
 export const Reviews = content('reviews', [
   area('description', 'Approved review'),
@@ -635,6 +678,23 @@ Categories.hooks = {
   ],
 }
 Processes.hooks = {
+  afterChange: [
+    async ({ doc, previousDoc, req }) => {
+      if (!previousDoc) return doc
+      const current = new Set(collectMediaIds(doc).map(String))
+      const removed = collectMediaIds(previousDoc).filter((id) => !current.has(String(id)))
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+      return doc
+    },
+  ],
+  afterDelete: [
+    async ({ doc, req }) => {
+      const removed = collectMediaIds(doc)
+      if (removed.length) await cleanupUnusedMedia(removed, req)
+    },
+  ],
+}
+Gallery.hooks = {
   afterChange: [
     async ({ doc, previousDoc, req }) => {
       if (!previousDoc) return doc
