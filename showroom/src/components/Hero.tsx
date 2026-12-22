@@ -82,7 +82,9 @@ export function Hero({ block: b, s }: { block: Section; s: Settings }) {
                     className="hero-image"
                     src={src}
                     alt={item.image?.alt || item.title || 'Furniture interior'}
-                    fetchPriority={i === 0 ? 'high' : undefined}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={i === 0 ? 'high' : 'low'}
+                    decoding="async"
                   />
                 </picture>
               )

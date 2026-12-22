@@ -179,7 +179,13 @@ export default buildConfig({
       },
     },
   ],
-  csrf: process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : [],
+  csrf: Array.from(
+    new Set([
+      'https://www.kudanthaifurniture.com',
+      'https://kudanthaifurniture.com',
+      ...(process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : []),
+    ]),
+  ),
   upload: { limits: { fileSize: 500 * 1024 }, abortOnLimit: true },
   plugins: blobToken
     ? [

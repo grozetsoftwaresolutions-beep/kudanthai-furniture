@@ -73,7 +73,12 @@ export function Card({ item }: { item: Entry }) {
       <a href={'/products/' + item.slug}>
         {photo(item) && (
           <div className="card-photo">
-            <img loading="lazy" src={photo(item)} alt={item.image?.alt || item.title} />
+            <img
+              loading="lazy"
+              decoding="async"
+              src={photo(item)}
+              alt={item.image?.alt || item.title}
+            />
           </div>
         )}
         <span className="item-category">
@@ -129,7 +134,12 @@ function CategoryCard({ category }: { category: Entry }) {
   return (
     <a className="room" href={'/collections/' + category.slug}>
       {image && (
-        <img src={image} alt={category.image?.alt || category.title + ' interior'} loading="lazy" />
+        <img
+          src={image}
+          alt={category.image?.alt || category.title + ' interior'}
+          loading="lazy"
+          decoding="async"
+        />
       )}
       <div className="room-label">
         <h3>{category.title}</h3>
@@ -277,7 +287,14 @@ function Location({ b, s }: Props) {
           {b.eyebrow}
         </div>
         <h2>{b.title}</h2>
-        {photo(b) && <img loading="lazy" src={photo(b)} alt={b.image?.alt || b.title} />}
+        {photo(b) && (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={photo(b)}
+            alt={b.image?.alt || b.title}
+          />
+        )}
         <p>
           <MapPin />
           {s.address}

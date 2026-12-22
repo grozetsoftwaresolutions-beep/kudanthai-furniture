@@ -45,6 +45,15 @@ export default withPayload({
         ],
       },
       {
+        source: '/api/media/file/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+          },
+        ],
+      },
+      {
         source: '/api/:collection(enquiries|attachments)/:path*',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },

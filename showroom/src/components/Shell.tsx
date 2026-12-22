@@ -176,7 +176,14 @@ export function Header({ s, cats }: { s: Settings; cats: Entry[] }) {
                               .filter((c) => !c.parent)
                               .map((c) => (
                                 <a key={c.id} href={'/collections/' + c.slug}>
-                                  {photo(c) && <img src={photo(c)} alt="" />}
+                                  {photo(c) && (
+                                    <img
+                                      src={photo(c)}
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
+                                    />
+                                  )}
                                   {c.title}
                                 </a>
                               ))
