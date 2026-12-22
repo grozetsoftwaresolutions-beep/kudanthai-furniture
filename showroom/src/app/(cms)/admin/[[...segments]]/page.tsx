@@ -25,7 +25,6 @@ export default async function Page(args: Props) {
     'attachments',
     'custom-orders',
     'bulk-orders',
-    'gallery',
     'redirects',
     'navigation',
     'appearance',
@@ -37,7 +36,7 @@ export default async function Page(args: Props) {
   )
     notFound()
   if (key && aliases[key]) redirect(aliases[key])
-  if (['products', 'pages', 'categories', 'manufacturing', 'media', 'reviews'].includes(key))
+  if (['products', 'pages', 'categories', 'manufacturing', 'media', 'reviews', 'gallery'].includes(key))
     redirect(
       '/admin/collections/' +
         key +

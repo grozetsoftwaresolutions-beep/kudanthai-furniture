@@ -211,7 +211,7 @@ export const Products = content(
             },
           },
         } as Field,
-        ...rest,
+        ...rest.map((f) => ({ ...f, admin: { ...f.admin, hidden: true } }) as Field),
       ]
     })(),
     {
@@ -328,7 +328,7 @@ const galleryBase = content(
             },
           },
         } as Field,
-        ...rest,
+        ...rest.map((f) => ({ ...f, admin: { ...f.admin, hidden: true } }) as Field),
       ]
     })(),
     {
