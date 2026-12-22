@@ -198,11 +198,19 @@ function Split({ b, s }: Props) {
   return (
     <>
       <div className={'wrap section editorial ' + (b.variant || '')}>
-        {photo(b) && (
+        {(b.title === 'Manufacturers, makers and sellers' || photo(b)) && (
           <img
             className="editorial-pic"
-            src={photo(b, 'hero')}
-            alt={b.image?.alt || b.caption || b.title}
+            src={
+              b.title === 'Manufacturers, makers and sellers'
+                ? '/images/about-showroom.webp'
+                : photo(b, 'hero')
+            }
+            alt={
+              b.title === 'Manufacturers, makers and sellers'
+                ? 'Kudanthai Furniture showroom in Kumbakonam'
+                : b.image?.alt || b.caption || b.title
+            }
             loading={b.title === 'Manufacturers, makers and sellers' ? 'eager' : 'lazy'}
             fetchPriority={b.title === 'Manufacturers, makers and sellers' ? 'high' : undefined}
             decoding="async"
