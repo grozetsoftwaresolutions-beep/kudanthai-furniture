@@ -18,8 +18,23 @@ export default withPayload({
   poweredByHeader: false,
   experimental: { cpus: 2 },
   serverExternalPackages: ['libsql', '@libsql/client'],
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'kudanthai-furniture.vercel.app' }],
+        destination: 'https://www.kudanthaifurniture.com/:path*',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'kudanthai-furniture.vercel.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
       {
         source: '/images/:path*',
         headers: [
