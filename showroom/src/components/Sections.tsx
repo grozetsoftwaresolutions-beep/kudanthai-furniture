@@ -203,7 +203,9 @@ function Split({ b, s }: Props) {
             className="editorial-pic"
             src={photo(b, 'hero')}
             alt={b.image?.alt || b.caption || b.title}
-            loading="lazy"
+            loading={b.title === 'Manufacturers, makers and sellers' ? 'eager' : 'lazy'}
+            fetchPriority={b.title === 'Manufacturers, makers and sellers' ? 'high' : undefined}
+            decoding="async"
           />
         )}
         <div>
@@ -357,7 +359,7 @@ function WorkshopPlaces() {
       <div className="workshop-places-grid">
         {manufacturingPlaces.map((place) => (
           <article className="workshop-place-card" key={place.name}>
-            <img src={place.image} alt={place.alt} loading="lazy" />
+            <img src={place.image} alt={place.alt} loading="lazy" decoding="async" />
             <div className="workshop-place-body">
               <h3>{place.name}</h3>
               <p>{place.description}</p>
@@ -394,7 +396,13 @@ async function Process({ b, s }: Props) {
                 </div>
                 {photo(r) && (
                   <figure>
-                    <img src={photo(r, 'hero')} alt={r.image?.alt || r.title} loading="lazy" />
+                    <img
+                      src={photo(r, 'hero')}
+                      alt={r.image?.alt || r.title}
+                      loading={i < 2 ? 'eager' : 'lazy'}
+                      fetchPriority={i === 0 ? 'high' : undefined}
+                      decoding="async"
+                    />
                     <figcaption>{r.caption}</figcaption>
                   </figure>
                 )}

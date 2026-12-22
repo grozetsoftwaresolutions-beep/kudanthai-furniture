@@ -2355,3 +2355,55 @@ html[data-motion='off'] * {
     grid-template-columns: 1fr;
   }
 }
+
+/* Global scroll pop-up / zoom-in-out / spring reveal for headings and images */
+.sr-heading,
+.sr-image {
+  will-change: transform, opacity;
+}
+.sr-heading[data-sr-state='out'] {
+  opacity: 0;
+  transform: translateY(22px) scale(0.95);
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+.sr-heading[data-sr-state='in'] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 460ms ease,
+    transform 620ms cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+.sr-image[data-sr-state='out'] {
+  opacity: 0;
+  transform: scale(0.91);
+  transition:
+    opacity 280ms ease,
+    transform 300ms ease;
+}
+.sr-image[data-sr-state='in'] {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 500ms ease,
+    transform 680ms cubic-bezier(0.22, 1.22, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-heading,
+  .sr-image,
+  .sr-heading[data-sr-state='out'],
+  .sr-image[data-sr-state='out'] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+html[data-motion='off'] .sr-heading,
+html[data-motion='off'] .sr-image,
+html[data-motion='off'] .sr-heading[data-sr-state='out'],
+html[data-motion='off'] .sr-image[data-sr-state='out'] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}

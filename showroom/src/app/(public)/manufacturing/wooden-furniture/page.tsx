@@ -138,7 +138,13 @@ export default async function WoodenFurnitureManufacturingPage() {
                     </ul>
                   </div>
                   <figure>
-                    <img src={stage.image} alt={stage.alt} loading="lazy" />
+                    <img
+                      src={stage.image}
+                      alt={stage.alt}
+                      loading={i < 2 ? 'eager' : 'lazy'}
+                      fetchPriority={i === 0 ? 'high' : undefined}
+                      decoding="async"
+                    />
                   </figure>
                 </div>
               </article>
@@ -155,7 +161,7 @@ export default async function WoodenFurnitureManufacturingPage() {
             <div className="workshop-places-grid">
               {workshopPlaces.map((place) => (
                 <article className="workshop-place-card" key={place.name}>
-                  <img src={place.image} alt={place.alt} loading="lazy" />
+                  <img src={place.image} alt={place.alt} loading="lazy" decoding="async" />
                   <div className="workshop-place-body">
                     <h3>{place.name}</h3>
                     <p>{place.description}</p>

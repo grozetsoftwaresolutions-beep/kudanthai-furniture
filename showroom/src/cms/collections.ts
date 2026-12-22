@@ -199,6 +199,33 @@ export const Products = content(
         },
       },
     },
+    ...(() => {
+      const [mainImage, ...rest] = picture(true)
+      return [
+        {
+          ...mainImage,
+          admin: {
+            ...mainImage.admin,
+            components: {
+              Field: '/components/ProductImagesField#ProductImagesField',
+            },
+          },
+        } as Field,
+        ...rest,
+      ]
+    })(),
+    {
+      name: 'photos',
+      label: 'More product images',
+      type: 'array',
+      labels: { singular: 'Image', plural: 'Images' },
+      admin: {
+        components: {
+          Field: '/components/ProductImagesField#NoopField',
+        },
+      },
+      fields: picture(true),
+    },
     {
       type: 'collapsible',
       label: 'Price, material & extra details',
@@ -244,33 +271,6 @@ export const Products = content(
         const parents = selectedCategoryIDs(siblingData)
         return parents.length ? { parent: { in: parents } } : false
       },
-    },
-    ...(() => {
-      const [mainImage, ...rest] = picture(true)
-      return [
-        {
-          ...mainImage,
-          admin: {
-            ...mainImage.admin,
-            components: {
-              Field: '/components/ProductImagesField#ProductImagesField',
-            },
-          },
-        } as Field,
-        ...rest,
-      ]
-    })(),
-    {
-      name: 'photos',
-      label: 'More product images',
-      type: 'array',
-      labels: { singular: 'Image', plural: 'Images' },
-      admin: {
-        components: {
-          Field: '/components/ProductImagesField#NoopField',
-        },
-      },
-      fields: picture(true),
     },
     tick('featured', 'Featured furniture (show on homepage)'),
     tick('heroSlider', 'Show in homepage banner slider (first page)'),
@@ -723,6 +723,22 @@ Products.hooks = {
           if (unitCount >= 12) {
             throw new APIError(
               'Maximum 12 products are allowed per Unit. Delete an existing product in this Unit before adding another.',
+              400,
+            )
+          }
+        }
+        for (const sub of subs) {
+          const { totalDocs: subCount } = await req.payload.count({
+            collection: 'products',
+            where: {
+              categories: { in: [sub.id] },
+              ...(originalDoc?.id ? { id: { not_equals: originalDoc.id } } : {}),
+            },
+            req,
+          })
+          if (subCount >= 5) {
+            throw new APIError(
+              `Maximum 5 products are allowed per subcategory (${String(sub.title || 'selected subcategory')}). Delete an existing product in this subcategory before adding another.`,
               400,
             )
           }

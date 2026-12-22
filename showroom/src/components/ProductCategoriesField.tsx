@@ -5,6 +5,7 @@ import { useDocumentInfo, useField } from '@payloadcms/ui'
 import { Check, Lock } from 'lucide-react'
 
 const MAX_PRODUCTS_PER_UNIT = 12
+const MAX_PRODUCTS_PER_SUBCATEGORY = 5
 
 type CategoryDoc = {
   id: number | string
@@ -49,6 +50,7 @@ export function ProductCategoriesField() {
   const { value, setValue, showError, errorMessage } = useField<unknown>({ path: 'categories' })
   const [categories, setCategories] = useState<CategoryDoc[]>([])
   const [unitCounts, setUnitCounts] = useState<Record<string, number>>({})
+  const [subCounts, setSubCounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [activeUnitSlug, setActiveUnitSlug] = useState<string>('')
 
@@ -160,6 +162,35 @@ export function ProductCategoriesField() {
   const activeUnitCount = activeGroup ? (unitCounts[activeGroup.slug] ?? 0) : 0
   const activeUnitFull = !!activeGroup?.unitDoc && activeUnitCount >= MAX_PRODUCTS_PER_UNIT
 
+  useEffect(() => {
+    const subs = activeGroup?.subcategories ?? []
+    if (!subs.length) return
+    let active = true
+    Promise.all(
+      subs.map(async (sub) => {
+        const params = new URLSearchParams({
+          limit: '0',
+          'where[categories][in]': String(sub.id),
+        })
+        if (currentProductId != null) {
+          params.set('where[id][not_equals]', String(currentProductId))
+        }
+        const res = await fetch(`/api/products?${params.toString()}`, { credentials: 'include' })
+        if (!res.ok) return [String(sub.id), 0] as const
+        const data = (await res.json()) as { totalDocs?: number }
+        return [String(sub.id), typeof data.totalDocs === 'number' ? data.totalDocs : 0] as const
+      }),
+    )
+      .then((entries) => {
+        if (!active) return
+        setSubCounts((prev) => ({ ...prev, ...Object.fromEntries(entries) }))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [activeGroup, currentProductId])
+
   const selectedSubCount = activeGroup
     ? activeGroup.subcategories.filter((sub) => selectedKeySet.has(String(sub.id))).length
     : 0
@@ -270,18 +301,29 @@ export function ProductCategoriesField() {
                 <div className="product-category-pills">
                   {activeGroup.subcategories.map((cat) => {
                     const checked = selectedKeySet.has(String(cat.id))
+                    const subCount = subCounts[String(cat.id)]
+                    const isSubFull =
+                      typeof subCount === 'number' && subCount >= MAX_PRODUCTS_PER_SUBCATEGORY
+                    const disabled = isSubFull && !checked
                     return (
                       <button
                         type="button"
                         key={cat.id}
                         className={'product-category-pill' + (checked ? ' is-selected' : '')}
                         aria-pressed={checked}
+                        disabled={disabled}
+                        style={disabled ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                         onClick={() => toggleSubcategory(cat.id)}
                       >
                         <span className="product-category-check" aria-hidden="true">
                           {checked && <Check size={13} />}
                         </span>
-                        <span>{cat.title}</span>
+                        <span>
+                          {cat.title}
+                          {typeof subCount === 'number'
+                            ? ` (${subCount}/${MAX_PRODUCTS_PER_SUBCATEGORY}${isSubFull ? ' · Full' : ''})`
+                            : ''}
+                        </span>
                       </button>
                     )
                   })}

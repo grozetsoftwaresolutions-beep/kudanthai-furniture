@@ -4,6 +4,7 @@ import '../brand.css'
 import './showroom.css'
 import '@/components/Theme.css'
 import { Header, Footer } from '@/components/Shell'
+import { ScrollReveal } from '@/components/ScrollReveal'
 import { settings, entries } from '@/lib/data'
 import { draftMode } from 'next/headers'
 
@@ -123,6 +124,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <Header s={s} cats={cats} />
         <main id="main">{children}</main>
         <Footer s={s} cats={cats} />
+        <ScrollReveal />
       </body>
     </html>
   )

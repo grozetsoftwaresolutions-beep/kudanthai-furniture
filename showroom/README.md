@@ -26,3 +26,7 @@ The site links to telephone, WhatsApp and Google Maps. Customer enquiry forms pr
 admin@kudanthai.com
 
 admin@kudanthai
+
+kudanthaifurniture@123
+
+kudanthaifurnitures@gmail.com
